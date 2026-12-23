@@ -1,0 +1,9 @@
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+README.md
+analysis-2026-12-23.md
+screenshots
+tests
+*.zip

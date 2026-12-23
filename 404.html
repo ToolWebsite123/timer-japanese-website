@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ページが見つかりません | タイマー</title>
+<meta name="description" content="お探しのページは見つかりませんでした。タイマーなどのツールはこちらから。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+</nav>
+<main>
+  <h1>ページが見つかりません</h1>
+  <p class="lead">URLが違うか、ページが移動した可能性があります。下のツールからお選びください。</p>
+  <section class="card" aria-label="ツール一覧">
+    <div class="controls">
+      <a class="btn btn-primary" href="index.html">タイマーを使う</a>
+      <a class="btn" href="stopwatch.html">ストップウォッチ</a>
+      <a class="btn" href="pomodoro.html">ポモドーロ</a>
+      <a class="btn" href="routine.html">ルーチン</a>
+      <a class="btn" href="countdown.html">カウントダウン</a>
+      <a class="btn" href="alarm.html">アラーム</a>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+</body>
+</html>

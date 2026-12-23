@@ -1,6 +1,9 @@
 # Japanese Timer site
 
 Preview: https://toolwebsite123.github.io/timer-japanese-website/
+Temporary Cloudflare Worker: https://timer-japanese-website.morecodetranslator.workers.dev/
+(manual dashboard zip upload — GitHub pushes alone do not update it;
+re-upload timer-cloudflare-deploy.zip after changes)
 
 Static site, no backend/database/AI, no external dependencies.
 Keyword grouping/clustering and SEO content come later (owner order,
@@ -46,8 +49,10 @@ Final hex roles:
   repeat count, sound at each switch, saved in localStorage)
 - `countdown.html` — カウントダウンタイマー (target date/time, days/h/m/s,
   quick targets, shareable `?to=<ISO>&label=`)
-- `alarm.html` — アラーム (clock time, today/tomorrow, label, countdown,
-  custom + preset snooze)
+- `alarm.html` — アラーム (multiple alarms, weekday repeat or one-time,
+  add/edit/delete/enable, next-alarm countdown, custom + preset snooze,
+  missed-while-away shown honestly)
+- `404.html` — Japanese not-found page linking all tools
 
 Shared: `styles.css` (light/dark + 6 accent colour themes), `core.js`
 (pure time math incl. routine/interval/countdown/snooze/lane helpers),
@@ -59,8 +64,36 @@ wake lock, keyboard shortcuts).
 
 All countdowns use target-timestamp math, so background tabs cannot
 drift; finish is also re-checked when the tab becomes visible again.
+
+## v4 additions (23 Dec 2026, "sub fix kry")
+- Running-state save + reload restore on every page (timer incl.
+  mini timers, pomodoro, routine, stopwatch + laps/lanes, countdown,
+  alarm list/snooze). End time passed while away = honest finished/
+  missed state, never a fake ring.
+- Multiple alarms + weekday repeat (平日/週末/毎日 labels, one-time
+  alarms switch off after ringing).
+- PWA: `manifest.webmanifest` + icons (192/512/maskable) + `sw.js`
+  offline cache (HTML network-first, assets stale-while-revalidate,
+  versioned cache) + install button when the browser offers it.
+- Accessibility: aria-live finish/phase announcements, large-text
+  toggle, keyboard shortcut help (`?` / footer button), reduced-motion
+  respected for the finish flash.
+- Share links carry label + sound/interval/tick/flash (timer) and
+  encoded steps + repeat (routine `?r=`, validated on load).
+- Routine templates: 勉強50+10, 教科ローテーション, 料理, 運動HIIT,
+  朝の準備 (one-tap load, editable after).
+- Japanese voice announcement toggle (speechSynthesis ja-JP, default
+  off, graceful without a Japanese voice) + fade-in alarm volume.
+- `_headers` security headers for Cloudflare static assets
+  (nosniff, referrer-policy, X-Frame-Options SAMEORIGIN,
+  permissions-policy camera/mic/geolocation/payment off, COOP).
+  Whether the dashboard zip upload honours `_headers`/`404.html`
+  routing is not verified until the live redeploy check.
+- Basic OG meta per page (no canonical — domain not decided yet).
+
 Plain limit, stated in the help text: if the browser/tab is fully
 closed, nothing can ring — a static page cannot run while closed.
+On return, the finished/missed state is shown instead.
 
 ## Preview locally
 ```bash
@@ -71,8 +104,8 @@ python3 -m http.server 8765
 
 ## Tests
 ```bash
-node tests/test-core.js   # 67 pure-math tests, no dependencies
-node tests/e2e.js         # 175 browser checks incl. system light/dark
+node tests/test-core.js   # 99 pure-math tests, no dependencies
+node tests/e2e.js         # 204 browser checks incl. system light/dark,
                           # first visit + toggle persistence; needs
                           # playwright-core + Chromium (server running)
 ```
@@ -80,7 +113,10 @@ Screenshots from the E2E run are in `screenshots/`
 (desktop 1280px + mobile 375px, all 6 pages).
 
 ## Not verified yet
-- Real-device audible sound, ambient sound quality and vibration
-  (headless browser only; notification permission was granted in tests)
+- Real-device audible sound, ambient sound quality, vibration and
+  Japanese voice announcement (headless browser only; notification
+  permission was granted in tests)
 - Real Safari / iOS (wake lock + vibration unsupported there; graceful fallback)
+- PWA install prompt on a real phone; _headers/404 handling on the
+  Cloudflare dashboard zip upload (verify after redeploy)
 - Japan SERP/DR, keyword grouping, content, domain — later phases

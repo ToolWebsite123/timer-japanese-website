@@ -18,6 +18,11 @@
 
   let state = "idle"; // idle | running | finished
   let targetTs = 0, setAtTs = 0;
+  let awayNote = "";
+  const RUN_KEY = "taimeru-run-countdown";
+  function saveRun() {
+    UI.saveState(RUN_KEY, { state, targetTs, setAtTs, label: label() });
+  }
 
   const label = () => labelInput.value.trim();
   function toLocalInputValue(ts) {
@@ -51,7 +56,7 @@
       display.textContent = `+${partsText(p)}`;
       display.classList.add("overtime");
       phaseEl.textContent = label() ? `「${label()}」の日時になりました` : "目標の日時になりました";
-      sub.textContent = `目標：${targetText(targetTs)}`;
+      sub.textContent = awayNote || `目標：${targetText(targetTs)}`;
       barWrap.hidden = false;
       bar.style.width = "100%";
     } else {
@@ -83,28 +88,32 @@
       return;
     }
     state = "running";
+    awayNote = "";
     const q = new URLSearchParams({ to: new Date(targetTs).toISOString() });
     if (label()) q.set("label", label());
     history.replaceState(null, "", `?${q.toString()}`);
     if (wakeToggle.checked) UI.requestWakeLock();
-    render();
+    render(); saveRun();
   }
   function finish() {
     if (state !== "running") return;
     state = "finished";
     const s = sound.get();
-    UI.startAlarm(s.sound, s.volume, s.repeat);
+    UI.startAlarm(s.sound, s.volume, s.repeat, { fade: s.fade });
     if (flashToggle.checked || s.sound === "none") UI.flashScreen();
+    UI.announceFinish(label() ? `「${label()}」の日時になりました` : "目標の日時になりました");
     if (notify.get()) UI.notify(label() || "カウントダウン", "目標の日時になりました");
     UI.flashTitle("カウントダウン終了");
     UI.releaseWakeLock();
-    render();
+    render(); saveRun();
   }
   function cancel() {
     UI.stopAlarm(); UI.stopFlashScreen();
     state = "idle";
+    awayNote = "";
     UI.resetTitle();
     UI.releaseWakeLock();
+    UI.clearState(RUN_KEY);
     render();
   }
 
@@ -166,6 +175,22 @@
     if (shared.label) labelInput.value = shared.label;
     start(shared.targetTs);
   } else {
+    /* restore saved countdown after reload */
+    const savedRun = UI.loadState(RUN_KEY);
+    if (savedRun && savedRun.targetTs &&
+        (savedRun.state === "running" || savedRun.state === "finished")) {
+      targetTs = savedRun.targetTs;
+      setAtTs = savedRun.setAtTs || Date.now();
+      if (savedRun.label) labelInput.value = savedRun.label;
+      targetInput.value = toLocalInputValue(targetTs);
+      if (savedRun.state === "running" && targetTs <= Date.now()) {
+        state = "finished";
+        awayNote = "離れている間に目標の日時になりました";
+      } else {
+        state = savedRun.state;
+        if (state === "running") UI.announce("カウントダウンを再開しました");
+      }
+    }
     render();
   }
   setInterval(render, 250);

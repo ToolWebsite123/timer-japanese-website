@@ -132,18 +132,22 @@
      three times. Vibration runs alongside on devices that support it. */
   const canVibrate = () => !!navigator.vibrate &&
     (!navigator.userActivation || navigator.userActivation.hasBeenActive);
-  function startAlarm(soundId, volume, repeat) {
+  /* opts.fade: start quiet (25%) and step up to full volume over the
+     first repeats, for a gentler wake-up. */
+  function startAlarm(soundId, volume, repeat, opts) {
     stopAlarm();
+    const fade = !!(opts && opts.fade);
+    const volAt = (n) => fade ? volume * Math.min(1, 0.25 * n) : volume;
     if (canVibrate()) navigator.vibrate([400, 200, 400, 200, 600]);
-    if (soundId === "custom" && customAudio) playCustom(volume);
-    else playPattern(soundId, volume);
+    if (soundId === "custom" && customAudio) playCustom(volAt(1));
+    else playPattern(soundId, volAt(1));
     let count = 1;
     alarmTimer = setInterval(() => {
       count += 1;
       if (!repeat && count > 3) { stopAlarm(); return; }
       if (canVibrate()) navigator.vibrate([400, 200, 400]);
-      if (soundId === "custom" && customAudio) playCustom(volume);
-      else playPattern(soundId, volume);
+      if (soundId === "custom" && customAudio) playCustom(volAt(count));
+      else playPattern(soundId, volAt(count));
     }, 2200);
   }
 
@@ -179,10 +183,26 @@
       </label>
       <label class="check">
         <input type="checkbox" id="soundRepeat"> 止めるまで繰り返す
+      </label>
+      <label class="check">
+        <input type="checkbox" id="voiceToggle"> 音声でもお知らせ（日本語）
+      </label>
+      <label class="check">
+        <input type="checkbox" id="fadeToggle"> 音量を少しずつ上げる
       </label>`;
     const select = $("#soundSelect", container);
     const volume = $("#soundVolume", container);
     const repeat = $("#soundRepeat", container);
+    const voice = $("#voiceToggle", container);
+    const fade = $("#fadeToggle", container);
+    voice.checked = localStorage.getItem("taimeru-voice") === "1";
+    fade.checked = localStorage.getItem("taimeru-fade") === "1";
+    voice.addEventListener("change", () => {
+      localStorage.setItem("taimeru-voice", voice.checked ? "1" : "0");
+      if (voice.checked) speak("音声のお知らせをオンにしました", true);
+    });
+    fade.addEventListener("change", () =>
+      localStorage.setItem("taimeru-fade", fade.checked ? "1" : "0"));
     select.value = SOUNDS[saved.sound] ? saved.sound : "bell"; // custom file cannot persist
     volume.value = saved.volume != null ? saved.volume : 80;
     repeat.checked = saved.repeat !== false;
@@ -228,6 +248,8 @@
         sound: select.value,
         volume: Number(volume.value) / 100,
         repeat: repeat.checked,
+        voice: voice.checked,
+        fade: fade.checked,
       }),
     };
   }
@@ -424,7 +446,174 @@
     setTimeout(() => t.remove(), 2600);
   }
 
-  document.addEventListener("DOMContentLoaded", () => { initTheme(); initAccent(); });
+
+  /* ---------- screen-reader announcements + Japanese voice ---------- */
+  function announce(msg) {
+    let el = $("#srAnnouncer");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "srAnnouncer";
+      el.className = "sr-only";
+      el.setAttribute("aria-live", "polite");
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = "";
+    setTimeout(() => { el.textContent = msg; }, 50);
+  }
+  /* Japanese TTS. Default off (taimeru-voice); graceful when the
+     browser has no Japanese voice or no speechSynthesis at all. */
+  function speak(text, force) {
+    try {
+      if (!force && localStorage.getItem("taimeru-voice") !== "1") return false;
+      if (!("speechSynthesis" in window)) return false;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      const ja = speechSynthesis.getVoices()
+        .find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+      if (ja) utter.voice = ja;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+      return true;
+    } catch (e) { return false; }
+  }
+  /* Finish/phase announcement: aria-live always, voice when enabled. */
+  function announceFinish(text) {
+    announce(text);
+    speak(text);
+  }
+
+  /* ---------- running-state persistence (reload restore) ---------- */
+  function saveState(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) { /* full/blocked */ }
+  }
+  function loadState(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); }
+    catch (e) { return null; }
+  }
+  function clearState(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- large text ---------- */
+  function initLargeText() {
+    const on = localStorage.getItem("taimeru-large-text") === "1";
+    document.documentElement.classList.toggle("large-text", on);
+    const header = $(".site-header");
+    if (!header || $("#largeTextToggle")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-ghost btn-small";
+    btn.id = "largeTextToggle";
+    const sync = () => {
+      const active = document.documentElement.classList.contains("large-text");
+      btn.textContent = active ? "文字 標準" : "文字 大";
+      btn.setAttribute("aria-pressed", String(active));
+      btn.setAttribute("aria-label", active ? "文字サイズを標準に戻す" : "文字を大きくする");
+    };
+    sync();
+    btn.addEventListener("click", () => {
+      const active = document.documentElement.classList.toggle("large-text");
+      localStorage.setItem("taimeru-large-text", active ? "1" : "0");
+      sync();
+    });
+    header.insertBefore(btn, $("#themeToggle"));
+  }
+
+  /* ---------- keyboard shortcut help ---------- */
+  function initShortcutHelp() {
+    const footer = $(".site-footer");
+    if (footer && !$("#shortcutHelpBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost btn-small";
+      btn.id = "shortcutHelpBtn";
+      btn.textContent = "キーボード操作";
+      btn.addEventListener("click", openShortcutHelp);
+      footer.appendChild(document.createElement("br"));
+      footer.appendChild(btn);
+    }
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select" || tag === "textarea") return;
+      if (e.key === "?") { e.preventDefault(); openShortcutHelp(); }
+      if (e.key === "Escape") closeShortcutHelp();
+    });
+  }
+  function openShortcutHelp() {
+    closeShortcutHelp();
+    const box = document.createElement("div");
+    box.id = "shortcutHelp";
+    box.className = "help-modal";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "キーボード操作の一覧");
+    box.innerHTML = `<div class="help-modal-card">
+      <h2>キーボード操作</h2>
+      <ul>
+        <li><kbd>Space</kbd> 開始・一時停止（タイマー／ストップウォッチ／ポモドーロ／ルーチン）</li>
+        <li><kbd>R</kbd> リセット</li>
+        <li><kbd>L</kbd> ラップ（ストップウォッチ）</li>
+        <li><kbd>F</kbd> 全画面</li>
+        <li><kbd>?</kbd> この一覧を開く</li>
+        <li><kbd>Esc</kbd> 閉じる</li>
+      </ul>
+      <button type="button" class="btn" id="shortcutHelpClose">閉じる</button>
+    </div>`;
+    document.body.appendChild(box);
+    $("#shortcutHelpClose", box).addEventListener("click", closeShortcutHelp);
+    box.addEventListener("click", (e) => { if (e.target === box) closeShortcutHelp(); });
+    $("#shortcutHelpClose", box).focus();
+  }
+  function closeShortcutHelp() {
+    const box = $("#shortcutHelp");
+    if (box) box.remove();
+  }
+
+  /* ---------- PWA: service worker + install prompt ---------- */
+  let installPromptEvent = null;
+  function initPwa() {
+    if ("serviceWorker" in navigator &&
+        (location.protocol === "https:" || location.hostname === "localhost" ||
+         location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+        /* offline support is progressive enhancement only */
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      installPromptEvent = e;
+      showInstallButton();
+    });
+  }
+  function showInstallButton() {
+    const footer = $(".site-footer");
+    if (!footer || $("#installBtn")) return;
+    if (localStorage.getItem("taimeru-install-dismissed") === "1") return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-small";
+    btn.id = "installBtn";
+    btn.textContent = "ホーム画面に追加（アプリとして使う）";
+    btn.addEventListener("click", async () => {
+      if (!installPromptEvent) return;
+      installPromptEvent.prompt();
+      try {
+        const choice = await installPromptEvent.userChoice;
+        if (choice && choice.outcome !== "accepted") {
+          localStorage.setItem("taimeru-install-dismissed", "1");
+        }
+      } catch (e) { /* ignore */ }
+      installPromptEvent = null;
+      btn.remove();
+    });
+    footer.appendChild(document.createElement("br"));
+    footer.appendChild(btn);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initTheme(); initAccent(); initLargeText(); initShortcutHelp(); initPwa();
+  });
 
   window.TimerUI = {
     $, $$, SOUNDS, preview, gentleBeep, tick, startAlarm, stopAlarm,
@@ -432,6 +621,7 @@
     startAmbient, setAmbientVolume, stopAmbient,
     flashScreen, stopFlashScreen, notify, mountNotifyToggle,
     persistCheck, toggleBig, toast,
+    announce, speak, announceFinish, saveState, loadState, clearState,
     setTitle, flashTitle, resetTitle, toggleFullscreen,
     requestWakeLock, releaseWakeLock, onShortcut,
   };

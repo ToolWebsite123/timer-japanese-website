@@ -9,6 +9,13 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
 <script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="タイマー">
+<meta property="og:description" content="ブラウザで使えるタイマー。プリセット、音の選択、大画面表示に対応。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -98,7 +105,7 @@
       <li>プリセットを押すと、その時間でそのまま開始します。</li>
       <li>別のタブやアプリを開いていても、終了時刻をもとに計算するのでずれません。残り時間はタブのタイトルにも表示されます。</li>
       <li>音を出したくない場所では、アラーム音を「なし」にして「終了時に画面を点滅させる」をオンにしてください。開始前に「音をテスト」で確認できます。</li>
-      <li>ブラウザやタブを完全に閉じると、タイマーは鳴りません。このページを開いたままにしてください。</li>
+      <li>実行中に再読み込みしても続きから再開します。ブラウザを完全に閉じている間は鳴りませんが、次に開いたときに終了していたことが表示されます。</li>
       <li>キーボード：<kbd>Space</kbd> 開始・一時停止、<kbd>R</kbd> リセット、<kbd>F</kbd> 全画面。</li>
     </ul>
   </section>

@@ -48,6 +48,13 @@
   } catch (e) { /* defaults stand */ }
 
   let state = "idle"; // idle | running | paused | waiting (phase done, auto off)
+  let awayNote = "";
+  const RUN_KEY = "taimeru-run-pomodoro";
+  function saveRun() {
+    UI.saveState(RUN_KEY, {
+      state, phase, completedFocus, durationMs, targetTs, pausedRemainingMs,
+    });
+  }
   let phase = "focus";
   let completedFocus = 0;
   let durationMs = phaseMs(phase);
@@ -87,7 +94,8 @@
       ? every : completedFocus % every;
     $("#dots").innerHTML = Array.from({ length: every }, (_, i) =>
       `<span class="${i < filled ? "filled" : ""}"></span>`).join("");
-    sub.textContent = hideCountToggle.checked ? "" : `完了した集中：${completedFocus} 回`;
+    sub.textContent = awayNote ||
+      (hideCountToggle.checked ? "" : `完了した集中：${completedFocus} 回`);
   }
 
   function setButtons() {
@@ -114,7 +122,8 @@
     finishTimer = setTimeout(phaseDone, durationMs);
     if (wakeToggle.checked) UI.requestWakeLock();
     syncAmbient();
-    render(); setButtons();
+    awayNote = "";
+    render(); setButtons(); saveRun();
   }
 
   function pause() {
@@ -124,7 +133,7 @@
     UI.stopAmbient();
     UI.releaseWakeLock();
     UI.setTitle(`一時停止 ${C.formatClock(pausedRemainingMs)}`);
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
 
   function resume() {
@@ -134,7 +143,7 @@
     finishTimer = setTimeout(phaseDone, pausedRemainingMs);
     if (wakeToggle.checked) UI.requestWakeLock();
     syncAmbient();
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
 
   function phaseDone() {
@@ -146,19 +155,20 @@
     durationMs = phaseMs(phase);
     UI.stopAmbient();
     const s = sound.get();
-    UI.startAlarm(s.sound, s.volume, s.repeat);
+    UI.startAlarm(s.sound, s.volume, s.repeat, { fade: s.fade });
+    UI.announceFinish(`${PHASE_LABEL[phase]}の時間です`);
     if (flashToggle.checked || s.sound === "none") UI.flashScreen();
     if (notify.get()) UI.notify("ポモドーロ", `${PHASE_LABEL[phase]}の時間です`);
     UI.flashTitle(`${PHASE_LABEL[phase]}の時間です`);
     if (autoToggle.checked) {
       /* keep ringing briefly, then run the next phase */
       state = "waiting";
-      render(); setButtons();
+      render(); setButtons(); saveRun();
       setTimeout(() => { if (state === "waiting") startPhase(); }, 4000);
     } else {
       state = "waiting";
       UI.releaseWakeLock();
-      render(); setButtons();
+      render(); setButtons(); saveRun();
     }
   }
 
@@ -170,8 +180,9 @@
     completedFocus = next.completedFocus;
     durationMs = phaseMs(phase);
     state = "idle";
+    awayNote = "";
     UI.resetTitle();
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
 
   function reset() {
@@ -179,9 +190,10 @@
     clearTimers();
     state = "idle"; phase = "focus"; completedFocus = 0;
     durationMs = phaseMs(phase);
+    awayNote = "";
     UI.resetTitle();
     UI.releaseWakeLock();
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
 
   function toggle() {
@@ -252,6 +264,35 @@
   $("#todoAddBtn").addEventListener("click", addTodo);
   todoInput.addEventListener("keydown", (e) => { if (e.key === "Enter") addTodo(); });
   renderTodos();
+  /* restore running phase after reload */
+  (function restoreRun() {
+    const savedRun = UI.loadState(RUN_KEY);
+    if (!savedRun) return;
+    if (["focus", "short", "long"].includes(savedRun.phase)) phase = savedRun.phase;
+    completedFocus = Math.max(0, savedRun.completedFocus || 0);
+    durationMs = savedRun.durationMs || phaseMs(phase);
+    const r = C.restoreCountdown(savedRun, Date.now());
+    if (r.status === "running") {
+      state = "running";
+      targetTs = savedRun.targetTs;
+      tickTimer = setInterval(render, 100);
+      finishTimer = setTimeout(phaseDone, r.remainingMs);
+      UI.announce("ポモドーロを再開しました");
+    } else if (r.status === "paused") {
+      state = "paused";
+      pausedRemainingMs = r.remainingMs;
+    } else if (r.status === "finished-away" || savedRun.state === "waiting") {
+      /* Phase ended while away: move to the next phase, waiting, no ring. */
+      if (r.status === "finished-away") {
+        const next = C.nextPomodoroPhase(phase, completedFocus, inEvery.value);
+        phase = next.phase;
+        completedFocus = next.completedFocus;
+        durationMs = phaseMs(phase);
+        awayNote = "離れている間にフェーズが終わりました";
+      }
+      state = "waiting";
+    }
+  })();
   wakeToggle.addEventListener("change", () => {
     if (wakeToggle.checked && state === "running") UI.requestWakeLock();
     if (!wakeToggle.checked) UI.releaseWakeLock();

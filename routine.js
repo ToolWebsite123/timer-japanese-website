@@ -27,6 +27,13 @@
   let startedAt = 0;      // epoch when current run segment began
   let bankedElapsed = 0;  // elapsed before current segment (pause-aware)
   let tickTimer = null, lastStepKey = "";
+  let awayNote = "";
+  const RUN_KEY = "taimeru-run-routine";
+  function saveRun() {
+    UI.saveState(RUN_KEY, {
+      state, bankedElapsed, startedAt, repeat: repeat(),
+    });
+  }
 
   function loadSteps() {
     try {
@@ -113,7 +120,7 @@
     if (state === "finished" || (state !== "idle" && pos.done)) {
       display.textContent = "00:00";
       phaseEl.textContent = "ルーチンが終わりました";
-      sub.textContent = `合計 ${C.durationLabel(pos.totalMs)} 完了`;
+      sub.textContent = awayNote || `合計 ${C.durationLabel(pos.totalMs)} 完了`;
       bar.style.width = "100%";
     } else if (state === "running" || state === "paused") {
       const step = steps[pos.stepIndex];
@@ -151,6 +158,7 @@
       if (s.sound !== "none") UI.gentleBeep(Math.max(s.volume, 0.3));
       if (flashToggle.checked) UI.flashScreen();
       setTimeout(() => UI.stopFlashScreen(), 1200);
+      UI.announceFinish(`次は「${steps[pos.stepIndex].label}」です`);
       if (notify.get()) UI.notify("ルーチン", `次は「${steps[pos.stepIndex].label}」です`);
     }
     lastStepKey = key;
@@ -165,14 +173,15 @@
     clearInterval(tickTimer);
     tickTimer = setInterval(onTick, 100);
     if (wakeToggle.checked) UI.requestWakeLock();
-    render();
+    awayNote = "";
+    render(); saveRun();
   }
   function pause() {
     bankedElapsed = elapsed();
     state = "paused";
     clearInterval(tickTimer);
     UI.releaseWakeLock();
-    render();
+    render(); saveRun();
   }
   function resume() {
     startedAt = Date.now();
@@ -180,26 +189,28 @@
     lastStepKey = "";
     tickTimer = setInterval(onTick, 100);
     if (wakeToggle.checked) UI.requestWakeLock();
-    render();
+    render(); saveRun();
   }
   function finish() {
     state = "finished";
     clearInterval(tickTimer);
     const s = sound.get();
-    UI.startAlarm(s.sound, s.volume, s.repeat);
+    UI.startAlarm(s.sound, s.volume, s.repeat, { fade: s.fade });
     if (flashToggle.checked || s.sound === "none") UI.flashScreen();
+    UI.announceFinish("ルーチンが終わりました");
     if (notify.get()) UI.notify("ルーチン", "ルーチンが終わりました");
     UI.flashTitle("ルーチン終了");
     UI.releaseWakeLock();
-    render();
+    render(); saveRun();
   }
   function reset() {
     UI.stopAlarm(); UI.stopFlashScreen();
     clearInterval(tickTimer);
     state = "idle"; bankedElapsed = 0; lastStepKey = "";
+    awayNote = "";
     UI.resetTitle();
     UI.releaseWakeLock();
-    render();
+    render(); saveRun();
   }
   function toggle() {
     if (state === "running") pause();
@@ -237,5 +248,82 @@
   });
   UI.onShortcut({ " ": toggle, r: reset, f: () => UI.toggleFullscreen($("#routineCard")) });
 
-  renderSteps(); renderTotal(); render();
+  /* ---------- templates + share link ---------- */
+  const TEMPLATES = [
+    { name: "勉強 50分＋休憩10分", repeat: 3, steps: [
+      { label: "勉強", ms: 50 * 60000 }, { label: "休憩", ms: 10 * 60000 }] },
+    { name: "教科ローテーション", repeat: 1, steps: [
+      { label: "数学", ms: 60 * 60000 }, { label: "英単語", ms: 30 * 60000 },
+      { label: "休憩", ms: 5 * 60000 }, { label: "国語", ms: 45 * 60000 }] },
+    { name: "料理", repeat: 1, steps: [
+      { label: "下ごしらえ", ms: 10 * 60000 }, { label: "煮込む", ms: 20 * 60000 },
+      { label: "味見・仕上げ", ms: 5 * 60000 }] },
+    { name: "運動 HIIT", repeat: 8, steps: [
+      { label: "運動", ms: 40 * 1000 }, { label: "休憩", ms: 20 * 1000 }] },
+    { name: "朝の準備", repeat: 1, steps: [
+      { label: "起床・洗顔", ms: 10 * 60000 }, { label: "朝食", ms: 15 * 60000 },
+      { label: "身支度", ms: 10 * 60000 }, { label: "出発前チェック", ms: 5 * 60000 }] },
+  ];
+  const templateWrap = $("#templateWrap");
+  if (templateWrap) {
+    TEMPLATES.forEach((tpl) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip template-chip";
+      b.textContent = tpl.name;
+      b.addEventListener("click", () => {
+        steps = C.sanitizeSteps(tpl.steps);
+        repeatInput.value = tpl.repeat;
+        persist(); renderSteps(); renderTotal(); render();
+        UI.toast(`「${tpl.name}」を読み込みました`);
+        UI.announce(`テンプレート「${tpl.name}」を読み込みました`);
+      });
+      templateWrap.appendChild(b);
+    });
+  }
+  const shareBtn = $("#routineShareBtn");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", async () => {
+      const code = C.encodeRoutineShare(steps, repeat());
+      const url = `${location.origin}${location.pathname}?r=${code}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        UI.toast("リンクをコピーしました");
+      } catch (e) { UI.toast(url); }
+    });
+  }
+  /* Shared routine (?r=) wins over saved steps. */
+  const sharedRoutine = C.decodeRoutineShare(
+    new URLSearchParams(location.search).get("r"));
+  if (sharedRoutine) {
+    steps = sharedRoutine.steps;
+    repeatInput.value = sharedRoutine.repeat;
+    persist();
+  }
+  renderSteps(); renderTotal();
+  /* restore running routine after reload */
+  (function restoreRun() {
+    if (sharedRoutine) { render(); return; }
+    const savedRun = UI.loadState(RUN_KEY);
+    if (!savedRun) { render(); return; }
+    bankedElapsed = Math.max(0, savedRun.bankedElapsed || 0);
+    if (savedRun.state === "running") {
+      startedAt = savedRun.startedAt || Date.now();
+      state = "running";
+      const pos = C.routinePosition(steps, elapsed(), repeat());
+      if (pos.done) {
+        state = "finished";
+        awayNote = "離れている間にルーチンが終わりました";
+      } else {
+        lastStepKey = `${pos.cycle}-${pos.stepIndex}`;
+        tickTimer = setInterval(onTick, 100);
+        UI.announce("ルーチンを再開しました");
+      }
+    } else if (savedRun.state === "paused") {
+      state = "paused";
+    } else if (savedRun.state === "finished") {
+      state = "finished";
+    }
+    render();
+  })();
 })();

@@ -218,11 +218,165 @@
     return Math.max(0, bankedMs) + (running ? Math.max(0, nowTs - startTs) : 0);
   }
 
+
+  /* ---- multiple alarms with weekday repeat ---- */
+  /* days: array of 0(Sun)..6(Sat). Empty/null = one-time (next occurrence).
+     Returns epoch ms of the next fire strictly after nowTs. */
+  function nextAlarmFire(nowTs, hh, mm, days) {
+    hh = clampInt(hh, 0, 23); mm = clampInt(mm, 0, 59);
+    const wanted = Array.isArray(days)
+      ? days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
+    for (let add = 0; add <= 7; add++) {
+      const d = new Date(nowTs);
+      d.setDate(d.getDate() + add);
+      d.setHours(hh, mm, 0, 0);
+      if (d.getTime() <= nowTs) continue;
+      if (wanted.length && !wanted.includes(d.getDay())) continue;
+      return d.getTime();
+    }
+    return alarmTarget(nowTs, hh, mm);
+  }
+  const WEEKDAY_JA = ["日", "月", "火", "水", "木", "金", "土"];
+  function alarmDaysLabel(days) {
+    const wanted = Array.isArray(days)
+      ? [...new Set(days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+        .sort((a, b) => a - b) : [];
+    if (!wanted.length) return "一回だけ";
+    if (wanted.length === 7) return "毎日";
+    if (wanted.join() === "1,2,3,4,5") return "平日（月〜金）";
+    if (wanted.join() === "0,6") return "週末（土・日）";
+    return wanted.map((d) => WEEKDAY_JA[d]).join("・") + "曜日";
+  }
+  function sanitizeAlarms(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, 20).map((a, i) => {
+      const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String((a && a.time) || ""));
+      return {
+        id: String((a && a.id) || `a${i + 1}`).slice(0, 40),
+        time: m ? `${pad(Number(m[1]))}:${m[2]}` : "07:00",
+        label: String((a && a.label) || "").slice(0, 30),
+        days: Array.isArray(a && a.days)
+          ? [...new Set(a.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+          : [],
+        enabled: !a || a.enabled !== false,
+      };
+    });
+  }
+  /* Earliest enabled alarm fire after nowTs: {alarm, fireTs} or null. */
+  function nextEnabledAlarm(alarms, nowTs) {
+    let best = null;
+    sanitizeAlarms(alarms).forEach((alarm) => {
+      if (!alarm.enabled) return;
+      const [hh, mm] = alarm.time.split(":").map(Number);
+      const fireTs = nextAlarmFire(nowTs, hh, mm, alarm.days);
+      if (!best || fireTs < best.fireTs) best = { alarm, fireTs };
+    });
+    return best;
+  }
+
+  /* ---- share links ---- */
+  const SHARE_SOUNDS = ["bell", "chime", "beep", "digital", "soft", "none"];
+  function buildTimerShareQuery(opts) {
+    const q = new URLSearchParams();
+    q.set("t", String(Math.round(clampInt(opts.seconds, 1, 99 * 3600))));
+    if (opts.label) q.set("label", String(opts.label).slice(0, 40));
+    if (SHARE_SOUNDS.includes(opts.sound)) q.set("sound", opts.sound);
+    if (opts.intervalSec > 0) q.set("interval", String(clampInt(opts.intervalSec, 1, 999 * 60)));
+    if (opts.tick) q.set("tick", "1");
+    if (opts.flash === false) q.set("flash", "0");
+    return q.toString();
+  }
+  function parseTimerShare(search) {
+    const ms = parseDurationParam(search);
+    if (!ms) return null;
+    try {
+      const q = new URLSearchParams(search || "");
+      const sound = SHARE_SOUNDS.includes(q.get("sound")) ? q.get("sound") : null;
+      const intervalSec = clampInt(q.get("interval"), 0, 999 * 60);
+      return {
+        ms,
+        label: (q.get("label") || "").slice(0, 40),
+        sound,
+        intervalSec: intervalSec > 0 ? intervalSec : 0,
+        tick: q.get("tick") === "1",
+        flash: q.get("flash") === "0" ? false : null,
+      };
+    } catch (e) { return { ms, label: "", sound: null, intervalSec: 0, tick: false, flash: null }; }
+  }
+  function b64urlEncode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    const b64 = typeof btoa !== "undefined" ? btoa(bin)
+      : Buffer.from(bytes).toString("base64");
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    const b64 = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - b64.length % 4) % 4);
+    let bytes;
+    if (typeof atob !== "undefined") {
+      const bin = atob(padded);
+      bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    } else {
+      bytes = new Uint8Array(Buffer.from(padded, "base64"));
+    }
+    return new TextDecoder().decode(bytes);
+  }
+  /* Routine share: ?r=<base64url JSON {s:[[label,seconds],...],r:repeat}> */
+  function encodeRoutineShare(steps, repeat) {
+    const clean = sanitizeSteps(steps);
+    return b64urlEncode(JSON.stringify({
+      s: clean.map((s) => [s.label, Math.round(s.ms / 1000)]),
+      r: clampInt(repeat, 1, 99),
+    }));
+  }
+  function decodeRoutineShare(str) {
+    try {
+      if (!str || String(str).length > 4000) return null;
+      const data = JSON.parse(b64urlDecode(String(str)));
+      if (!data || !Array.isArray(data.s) || !data.s.length) return null;
+      const steps = sanitizeSteps(data.s.slice(0, 30).map((pair) => ({
+        label: Array.isArray(pair) ? pair[0] : "",
+        ms: (Array.isArray(pair) ? Number(pair[1]) : 0) * 1000,
+      })));
+      if (!steps.length) return null;
+      return { steps, repeat: clampInt(data.r, 1, 99) };
+    } catch (e) { return null; }
+  }
+
+  /* ---- running-state restore ---- */
+  /* saved: {state:"running"|"paused"|"finished", targetTs, pausedRemainingMs}
+     Returns {status, remainingMs, overtimeMs}. "finished-away" means the
+     end time passed while the page was closed: show finished honestly,
+     do not fake a ring. */
+  function restoreCountdown(saved, nowTs) {
+    if (!saved || typeof saved !== "object") return { status: "none" };
+    if (saved.state === "paused") {
+      return { status: "paused",
+        remainingMs: Math.max(0, Number(saved.pausedRemainingMs) || 0) };
+    }
+    if (saved.state === "running" && Number.isFinite(saved.targetTs)) {
+      const rem = saved.targetTs - nowTs;
+      return rem > 0
+        ? { status: "running", remainingMs: rem }
+        : { status: "finished-away", remainingMs: 0, overtimeMs: -rem };
+    }
+    if (saved.state === "finished" && Number.isFinite(saved.targetTs)) {
+      return { status: "finished", remainingMs: 0,
+        overtimeMs: Math.max(0, nowTs - saved.targetTs) };
+    }
+    return { status: "none" };
+  }
+
   return {
     pad, formatClock, formatStopwatch, hmsToMs, msToHms, clampInt,
     remainingMs, progress01, alarmTarget, isTomorrow,
     nextPomodoroPhase, lapStats, parseDurationParam, durationLabel,
     sanitizeSteps, routineTotalMs, routinePosition, intervalState,
     countdownParts, parseTargetParam, snoozeTarget, laneElapsedMs,
+    nextAlarmFire, alarmDaysLabel, sanitizeAlarms, nextEnabledAlarm,
+    buildTimerShareQuery, parseTimerShare,
+    encodeRoutineShare, decodeRoutineShare, restoreCountdown,
   };
 });

@@ -9,6 +9,13 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
 <script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="ルーチンタイマー">
+<meta property="og:description" content="違う長さのステップを順番に切り替えるルーチンタイマー。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -54,10 +61,13 @@
 
   <section class="card" aria-label="ステップの編集">
     <h2 class="section-title" style="text-align:left;margin-top:0;font-size:1.05rem;color:var(--text)">ステップ</h2>
+    <p class="section-title">テンプレート（ワンタップで読み込み、あとから編集できます）</p>
+    <div class="template-grid" id="templateWrap"></div>
     <div id="stepList"></div>
     <div class="controls" style="justify-content:flex-start">
       <button type="button" class="btn" id="addStepBtn">ステップを追加</button>
       <button type="button" class="btn btn-ghost" id="exampleBtn">勉強の例を入れる</button>
+      <button type="button" class="btn btn-ghost" id="routineShareBtn">リンクをコピー</button>
     </div>
     <span class="setting-note" id="stepNote"></span>
   </section>
@@ -66,7 +76,7 @@
     <h2>使い方</h2>
     <ul>
       <li>各ステップに名前と時間を入れてください。終わると小さな音で次のステップに切り替わります。</li>
-      <li>ステップはこの端末に保存され、次に開いたときも残ります。</li>
+      <li>ステップはこの端末に保存され、次に開いたときも残ります。実行中に再読み込みしても、続きから再開します。「リンクをコピー」でステップを共有できます。</li>
       <li>別のタブを開いていても、終了時刻をもとに計算するのでずれません。ブラウザを完全に閉じると鳴りません。</li>
       <li>キーボード：<kbd>Space</kbd> 開始・一時停止、<kbd>R</kbd> リセット、<kbd>F</kbd> 全画面。</li>
     </ul>

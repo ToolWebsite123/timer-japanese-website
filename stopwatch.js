@@ -16,6 +16,16 @@
   let laps = []; // cumulative ms
 
   const elapsed = () => bankedMs + (state === "running" ? Date.now() - startTs : 0);
+  const RUN_KEY = "taimeru-run-stopwatch";
+  function saveRun() {
+    UI.saveState(RUN_KEY, {
+      state, startTs, bankedMs, laps,
+      lanes: lanes.map((l) => ({
+        label: l.labelEl ? l.labelEl.value : "",
+        running: l.running, bankedMs: l.bankedMs, startTs: l.startTs,
+      })),
+    });
+  }
 
   function render() {
     const ms = elapsed();
@@ -38,7 +48,7 @@
     startTs = Date.now();
     tickTimer = setInterval(render, 31);
     if (wakeToggle.checked) UI.requestWakeLock();
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
   function pause() {
     bankedMs = elapsed();
@@ -46,7 +56,7 @@
     clearInterval(tickTimer);
     UI.releaseWakeLock();
     UI.setTitle(`一時停止 ${C.formatClock(bankedMs, { ceil: false })}`);
-    render(); setButtons();
+    render(); setButtons(); saveRun();
   }
   function reset() {
     state = "idle";
@@ -54,14 +64,15 @@
     clearInterval(tickTimer);
     UI.releaseWakeLock();
     UI.resetTitle();
-    renderLaps(); render(); setButtons();
+    renderLaps(); render(); setButtons(); saveRun();
   }
   function toggle() { state === "running" ? pause() : start(); }
 
   function lap() {
     if (state !== "running") return;
     laps.push(elapsed());
-    renderLaps(); setButtons();
+    renderLaps(); setButtons(); saveRun();
+    UI.announce(`ラップ${laps.length} ${C.formatStopwatch(laps[laps.length - 1])}`);
   }
 
   function renderLaps() {
@@ -104,7 +115,7 @@
   const laneGrid = $("#laneGrid"), laneNote = $("#laneNote");
   const lanes = [];
   let laneSeq = 0;
-  function addLane() {
+  function addLane(savedLane) {
     if (lanes.length >= MAX_LANES) {
       laneNote.textContent = `最大${MAX_LANES}レーンまでです`;
       return;
@@ -127,7 +138,15 @@
     const lane = {
       card, running: false, bankedMs: 0, startTs: 0,
       display: $(".lane-display", card), startBtn: $(".lane-start", card),
+      labelEl: $(".lane-label", card),
     };
+    if (savedLane) {
+      if (savedLane.label) lane.labelEl.value = savedLane.label;
+      lane.bankedMs = Math.max(0, savedLane.bankedMs || 0);
+      lane.running = !!savedLane.running;
+      lane.startTs = savedLane.startTs || Date.now();
+    }
+    lane.labelEl.addEventListener("change", saveRun);
     lanes.push(lane);
     laneNote.textContent = `${lanes.length}レーン`;
     lane.render = () => {
@@ -138,14 +157,16 @@
     };
     lane.start = () => {
       if (lane.running) return;
-      lane.running = true; lane.startTs = Date.now(); lane.render();
+      lane.running = true; lane.startTs = Date.now(); lane.render(); saveRun();
     };
     lane.stop = () => {
       if (!lane.running) return;
       lane.bankedMs = C.laneElapsedMs(lane.bankedMs, lane.startTs, true, Date.now());
-      lane.running = false; lane.render();
+      lane.running = false; lane.render(); saveRun();
     };
-    lane.resetLane = () => { lane.running = false; lane.bankedMs = 0; lane.render(); };
+    lane.resetLane = () => {
+      lane.running = false; lane.bankedMs = 0; lane.render(); saveRun();
+    };
     lane.startBtn.addEventListener("click", () =>
       lane.running ? lane.stop() : lane.start());
     $(".lane-reset", card).addEventListener("click", lane.resetLane);
@@ -153,15 +174,37 @@
       lanes.splice(lanes.indexOf(lane), 1);
       card.remove();
       laneNote.textContent = lanes.length ? `${lanes.length}レーン` : "";
+      saveRun();
     });
     lane.render();
   }
-  $("#addLaneBtn").addEventListener("click", addLane);
+  $("#addLaneBtn").addEventListener("click", () => { addLane(); saveRun(); });
   $("#startAllBtn").addEventListener("click", () => lanes.forEach((l) => l.start()));
   $("#stopAllBtn").addEventListener("click", () => lanes.forEach((l) => l.stop()));
   $("#resetAllBtn").addEventListener("click", () => lanes.forEach((l) => l.resetLane()));
   setInterval(() => lanes.forEach((l) => { if (l.running) l.render(); }), 31);
-  addLane(); addLane();
+  /* restore main stopwatch + lanes after reload */
+  const savedRun = UI.loadState(RUN_KEY);
+  if (savedRun && Array.isArray(savedRun.lanes) && savedRun.lanes.length) {
+    savedRun.lanes.slice(0, MAX_LANES).forEach((l) => addLane(l));
+  } else {
+    addLane(); addLane();
+  }
+  if (savedRun) {
+    bankedMs = Math.max(0, savedRun.bankedMs || 0);
+    laps = Array.isArray(savedRun.laps)
+      ? savedRun.laps.filter((x) => Number.isFinite(x) && x >= 0).slice(0, 500)
+      : [];
+    if (savedRun.state === "running") {
+      state = "running";
+      startTs = savedRun.startTs || Date.now();
+      tickTimer = setInterval(render, 31);
+      UI.announce("ストップウォッチを再開しました");
+    } else if (savedRun.state === "paused") {
+      state = "paused";
+    }
+    renderLaps();
+  }
   wakeToggle.addEventListener("change", () => {
     if (wakeToggle.checked && state === "running") UI.requestWakeLock();
     if (!wakeToggle.checked) UI.releaseWakeLock();

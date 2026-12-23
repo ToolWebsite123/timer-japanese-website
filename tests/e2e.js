@@ -585,6 +585,211 @@ async function layoutCheck(page, label) {
     await ctx.close();
   }
 
+  /* ---------- v4: reload restore / alarms / PWA / a11y / share ---------- */
+  {
+    const { ctx, page } = await newPage(browser, { width: 1280, height: 900 });
+    /* timer running state survives reload */
+    await page.goto(`${BASE}/index.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    await page.fill("#inM", "5"); await page.fill("#inS", "0");
+    await page.fill("#timerLabel", "復元テスト");
+    await page.click("#startPauseBtn");
+    await sleep(300);
+    await page.goto(`${BASE}/index.html`, { waitUntil: "load" });
+    check("v4 timer restore running after reload",
+      (await page.textContent("#startPauseBtn")) === "一時停止" &&
+      (await page.inputValue("#timerLabel")) === "復元テスト",
+      await page.textContent("#display"));
+    check("v4 aria-live announcer exists",
+      await page.evaluate(() => {
+        const el = document.querySelector("#srAnnouncer");
+        return !!el && el.getAttribute("aria-live") === "polite";
+      }));
+    check("v4 voice + fade toggles present, voice default off",
+      await page.evaluate(() =>
+        !!document.querySelector("#voiceToggle") &&
+        !document.querySelector("#voiceToggle").checked &&
+        !!document.querySelector("#fadeToggle")));
+    /* finished while away: honest finished state, no fake ring */
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("taimeru-run-timer"));
+      saved.targetTs = Date.now() - 5000;
+      localStorage.setItem("taimeru-run-timer", JSON.stringify(saved));
+    });
+    await page.goto(`${BASE}/index.html`, { waitUntil: "load" });
+    check("v4 timer finished-away honest state",
+      (await page.textContent("#subDisplay")).includes("離れている間に"),
+      await page.textContent("#subDisplay"));
+    await page.click("#resetBtn");
+    /* share link with label/settings */
+    await page.goto(`${BASE}/index.html?t=180&label=${encodeURIComponent("数学")}&sound=chime&interval=60&tick=1`,
+      { waitUntil: "load" });
+    check("v4 timer share label+sound+interval applied",
+      (await page.inputValue("#timerLabel")) === "数学" &&
+      (await page.inputValue("#soundSelect")) === "chime" &&
+      await page.evaluate(() => document.querySelector("#intervalToggle").checked &&
+        document.querySelector("#tickToggle").checked));
+    /* large text + shortcut help */
+    await page.click("#largeTextToggle");
+    check("v4 large text toggle",
+      await page.evaluate(() =>
+        document.documentElement.classList.contains("large-text")));
+    await page.click("#largeTextToggle");
+    await page.keyboard.press("?");
+    check("v4 shortcut help opens", await page.isVisible("#shortcutHelp"));
+    await page.keyboard.press("Escape");
+    check("v4 shortcut help closes",
+      await page.evaluate(() => !document.querySelector("#shortcutHelp")));
+    /* PWA manifest + service worker */
+    const manifestOk = await page.evaluate(async () => {
+      const link = document.querySelector('link[rel="manifest"]');
+      if (!link) return false;
+      const res = await fetch(link.getAttribute("href"));
+      const data = await res.json();
+      return res.ok && data.short_name === "タイマー" &&
+        data.icons.length >= 3 && data.display === "standalone";
+    });
+    check("v4 manifest valid", manifestOk);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    check("v4 service worker registered",
+      await page.evaluate(async () => {
+        const reg = await navigator.serviceWorker.getRegistration();
+        return !!reg;
+      }));
+    /* 404 page */
+    const resp404 = await page.goto(`${BASE}/404.html`, { waitUntil: "load" });
+    check("v4 custom 404 page",
+      resp404.status() === 200 &&
+      (await page.textContent("h1")).includes("見つかりません"));
+    check("v4 404 no horizontal overflow", await page.evaluate(() =>
+      document.documentElement.scrollWidth <=
+      document.documentElement.clientWidth));
+    await page.goto(`${BASE}/index.html`, { waitUntil: "load" });
+    await page.screenshot({ path: `${SHOTS}/desktop-index.png` });
+    await ctx.close();
+  }
+  {
+    /* multiple alarms + weekday repeat CRUD */
+    const { ctx, page } = await newPage(browser, { width: 375, height: 812 });
+    const fixed = new Date(2026, 11, 23, 6, 58, 0); // Wed
+    await page.clock.install({ time: fixed });
+    await page.goto(`${BASE}/alarm.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    await page.fill("#alarmTime", "07:00");
+    await page.fill("#alarmLabel", "起床");
+    for (const v of ["1", "2", "3", "4", "5"]) {
+      await page.check(`.weekday-check[value="${v}"]`);
+    }
+    await page.click("#setBtn");
+    await page.fill("#alarmTime", "21:30");
+    await page.fill("#alarmLabel", "薬");
+    await page.click("#setBtn");
+    check("v4 two alarms listed",
+      await page.evaluate(() =>
+        document.querySelectorAll(".alarm-row").length === 2));
+    check("v4 weekday label shown",
+      (await page.textContent("#alarmList")).includes("平日"));
+    check("v4 second alarm does not inherit weekdays",
+      (await page.textContent("#alarmList")).includes("一回だけ"));
+    check("v4 next alarm note",
+      (await page.textContent("#nextNote")).includes("07:00"),
+      await page.textContent("#nextNote"));
+    /* alarms persist after reload */
+    await page.reload({ waitUntil: "load" });
+    check("v4 alarms persist after reload",
+      await page.evaluate(() =>
+        document.querySelectorAll(".alarm-row").length === 2));
+    /* edit first alarm */
+    await page.locator(".alarm-row").first().locator(".alarm-edit").click();
+    await page.fill("#alarmTime", "07:15");
+    await page.click("#setBtn");
+    check("v4 alarm edit saved",
+      (await page.textContent("#alarmList")).includes("07:15"));
+    /* toggle off + delete */
+    await page.locator(".alarm-row").first().locator(".alarm-toggle").uncheck();
+    check("v4 alarm toggle off",
+      await page.evaluate(() =>
+        document.querySelector(".alarm-row").classList.contains("off")));
+    await page.locator(".alarm-row").first().locator(".alarm-delete").click();
+    check("v4 alarm delete",
+      await page.evaluate(() =>
+        document.querySelectorAll(".alarm-row").length === 1));
+    await layoutCheck(page, "mobile alarm v4");
+    await page.screenshot({ path: `${SHOTS}/mobile-alarm.png` });
+    await ctx.close();
+  }
+  {
+    /* routine templates + share, pomodoro/stopwatch/countdown restore */
+    const { ctx, page } = await newPage(browser, { width: 1280, height: 900 });
+    await page.goto(`${BASE}/routine.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v4 routine templates present",
+      await page.evaluate(() =>
+        document.querySelectorAll(".template-chip").length === 5));
+    await page.locator(".template-chip").nth(3).click(); // HIIT
+    check("v4 HIIT template loads",
+      (await page.textContent("#totalNote")).includes("2ステップ") &&
+      (await page.inputValue("#repeatInput")) === "8",
+      await page.textContent("#totalNote"));
+    const shareUrl = await page.evaluate(() => {
+      const code = window.TimerCore.encodeRoutineShare(
+        [{ label: "数学", ms: 3600000 }, { label: "休憩", ms: 300000 }], 2);
+      return `${location.origin}${location.pathname}?r=${code}`;
+    });
+    await page.goto(shareUrl, { waitUntil: "load" });
+    check("v4 routine share link loads steps",
+      (await page.textContent("#totalNote")).includes("2ステップ") &&
+      (await page.inputValue("#repeatInput")) === "2",
+      await page.textContent("#totalNote"));
+    /* routine running restore */
+    await page.goto(`${BASE}/routine.html`, { waitUntil: "load" });
+    await page.click("#startPauseBtn");
+    await sleep(200);
+    await page.reload({ waitUntil: "load" });
+    check("v4 routine restore running",
+      (await page.textContent("#startPauseBtn")) === "一時停止");
+    await page.click("#resetBtn");
+
+    await page.goto(`${BASE}/pomodoro.html`);
+    await page.evaluate(() => localStorage.removeItem("taimeru-run-pomodoro"));
+    await page.reload({ waitUntil: "load" });
+    await page.click("#startPauseBtn");
+    await sleep(200);
+    await page.reload({ waitUntil: "load" });
+    check("v4 pomodoro restore running",
+      (await page.textContent("#startPauseBtn")) === "一時停止");
+    await page.click("#resetBtn");
+
+    await page.goto(`${BASE}/stopwatch.html`);
+    await page.evaluate(() => localStorage.removeItem("taimeru-run-stopwatch"));
+    await page.reload({ waitUntil: "load" });
+    await page.click("#startPauseBtn");
+    await sleep(350);
+    await page.click("#lapBtn");
+    await page.reload({ waitUntil: "load" });
+    check("v4 stopwatch restore running + laps",
+      (await page.textContent("#startPauseBtn")) === "一時停止" &&
+      await page.evaluate(() =>
+        document.querySelectorAll("#lapBody tr").length === 1));
+    await page.click("#resetBtn");
+
+    await page.goto(`${BASE}/countdown.html`);
+    await page.evaluate(() => localStorage.removeItem("taimeru-run-countdown"));
+    await page.reload({ waitUntil: "load" });
+    await page.locator(".quick-target").first().click();
+    await sleep(200);
+    await page.goto(`${BASE}/countdown.html`, { waitUntil: "load" });
+    check("v4 countdown restore running",
+      await page.isVisible("#cancelBtn"),
+      await page.textContent("#phaseLabel"));
+    await page.click("#cancelBtn");
+    await ctx.close();
+  }
+
+
   await browser.close();
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

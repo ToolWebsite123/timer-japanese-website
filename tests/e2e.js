@@ -60,7 +60,8 @@ async function layoutCheck(page, label) {
   });
 
   /* ---------- screenshots + layout, desktop & mobile ---------- */
-  const pages = ["index", "stopwatch", "pomodoro", "routine", "countdown", "alarm"];
+  const pages = ["index", "stopwatch", "pomodoro", "routine", "countdown", "alarm",
+                 "kitchen", "study", "hiit", "metronome", "breathing", "chess"];
   for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }],
                                    ["mobile", { width: 375, height: 812 }]]) {
     const { ctx, page } = await newPage(browser, viewport);
@@ -786,6 +787,229 @@ async function layoutCheck(page, label) {
       await page.isVisible("#cancelBtn"),
       await page.textContent("#phaseLabel"));
     await page.click("#cancelBtn");
+    await ctx.close();
+  }
+
+
+  /* ---------- v5: unique tools ---------- */
+  {
+    const { ctx, page } = await newPage(browser, { width: 1280, height: 900 });
+    await ctx.grantPermissions(["notifications"]);
+    /* kitchen: preset + custom + pause + reload restore */
+    await page.goto(`${BASE}/kitchen.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v5 kitchen presets present",
+      (await page.locator(".dish-preset").count()) === 8);
+    await page.locator(".dish-preset").first().click();
+    check("v5 kitchen dish added running",
+      (await page.locator(".dish-card").count()) === 1 &&
+      (await page.textContent("#phaseLabel")).includes("ゆで卵"));
+    await page.fill("#dishName", "味噌汁");
+    await page.fill("#dishMin", "0");
+    await page.fill("#dishSec", "3");
+    await page.click("#addDishBtn");
+    check("v5 kitchen custom dish added",
+      (await page.locator(".dish-card").count()) === 2);
+    await sleep(3400);
+    check("v5 kitchen dish finishes with label",
+      (await page.locator(".dish-card").nth(1).textContent()).includes("できました"));
+    await page.click("#stopAlarmBtn");
+    await page.reload({ waitUntil: "load" });
+    check("v5 kitchen restore after reload",
+      (await page.locator(".dish-card").count()) === 2);
+    await page.locator(".dish-card").first().locator(".dish-pause").click();
+    check("v5 kitchen pause label",
+      (await page.locator(".dish-card").first().locator(".dish-pause").textContent()) === "再開");
+    await page.locator(".dish-card").first().locator(".dish-delete").click();
+    check("v5 kitchen delete", (await page.locator(".dish-card").count()) === 1);
+    await layoutCheck(page, "desktop kitchen");
+    await page.screenshot({ path: `${SHOTS}/desktop-kitchen.png` });
+
+    /* study: silent default, preset, hide, log */
+    await page.goto(`${BASE}/study.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v5 study silent by default",
+      !(await page.isChecked("#soundToggle")));
+    await page.fill("#inM", "0"); await page.fill("#inS", "3");
+    await page.fill("#subjectInput", "数学");
+    await page.click("#startPauseBtn");
+    await sleep(400);
+    check("v5 study running", (await page.textContent("#startPauseBtn")) === "一時停止");
+    await page.check("#hideToggle");
+    check("v5 study hide countdown",
+      (await page.textContent("#display")) === "集中中");
+    await page.uncheck("#hideToggle");
+    await sleep(3200);
+    check("v5 study finished silent flash",
+      (await page.textContent("#phaseLabel")).includes("時間になりました") &&
+      await page.evaluate(() => document.body.classList.contains("flash-finish")));
+    await page.click("#stopAlarmBtn");
+    check("v5 study auto log under 1min skipped",
+      (await page.locator(".log-table tbody tr").count()) === 0);
+    await page.fill("#logSubject", "英語");
+    await page.fill("#logMinutes", "50");
+    await page.click("#addLogBtn");
+    check("v5 study log added + total",
+      (await page.locator(".log-table tbody tr").count()) === 1 &&
+      (await page.textContent("#logTotal")).includes("50分"));
+    await page.reload({ waitUntil: "load" });
+    check("v5 study log persists",
+      (await page.locator(".log-table tbody tr").count()) === 1);
+    await page.locator(".log-delete").first().click();
+    check("v5 study log deleted",
+      (await page.locator(".log-table tbody tr").count()) === 0);
+    await layoutCheck(page, "desktop study");
+    await page.screenshot({ path: `${SHOTS}/desktop-study.png` });
+
+    /* hiit: preset phases */
+    await page.goto(`${BASE}/hiit.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v5 hiit presets present",
+      (await page.locator(".hiit-preset").count()) === 4);
+    await page.fill("#prepareSec", "1");
+    await page.fill("#workSec", "2");
+    await page.fill("#restSec", "1");
+    await page.fill("#rounds", "2");
+    await page.fill("#sets", "1");
+    await page.click("#startPauseBtn");
+    await sleep(400);
+    check("v5 hiit prepare phase",
+      (await page.textContent("#phaseLabel")) === "準備");
+    await sleep(1100);
+    check("v5 hiit work phase",
+      (await page.textContent("#phaseLabel")) === "運動");
+    await page.reload({ waitUntil: "load" });
+    check("v5 hiit restore running",
+      (await page.textContent("#startPauseBtn")) === "一時停止");
+    await sleep(5600); /* total 6s: prepare1+work2+rest1+work2 */
+    check("v5 hiit finished",
+      (await page.textContent("#phaseLabel")).includes("お疲れさま"));
+    await page.click("#stopAlarmBtn");
+    await layoutCheck(page, "desktop hiit");
+    await page.screenshot({ path: `${SHOTS}/desktop-hiit.png` });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await newPage(browser, { width: 375, height: 812 });
+    /* metronome: start, dots, tap tempo */
+    await page.goto(`${BASE}/metronome.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v5 metronome default 120",
+      (await page.textContent("#display")) === "120");
+    await page.click("#startStopBtn");
+    await sleep(700);
+    check("v5 metronome running + beat dot",
+      (await page.textContent("#startStopBtn")) === "停止" &&
+      await page.evaluate(() =>
+        document.querySelectorAll(".beat-dot.on,.beat-dot.accent-on").length === 1));
+    await page.click("#startStopBtn");
+    await page.click("#tapBtn");
+    await sleep(500);
+    await page.click("#tapBtn");
+    check("v5 metronome tap tempo ~120",
+      Math.abs(Number(await page.textContent("#display")) - 120) <= 15,
+      await page.textContent("#display"));
+    await page.fill("#bpmInput", "90");
+    await page.dispatchEvent("#bpmInput", "change");
+    check("v5 metronome bpm input", (await page.textContent("#display")) === "90");
+    await layoutCheck(page, "mobile metronome");
+    await page.screenshot({ path: `${SHOTS}/mobile-metronome.png` });
+
+    /* breathing: pattern, run, pause */
+    await page.goto(`${BASE}/breathing.html`);
+    check("v5 breathing patterns present",
+      (await page.locator(".pattern-preset").count()) === 4);
+    await page.click("#startPauseBtn");
+    await sleep(500);
+    check("v5 breathing inhale phase",
+      (await page.textContent("#phaseLabel")) === "吸う" &&
+      (await page.textContent("#startPauseBtn")) === "一時停止");
+    await page.click("#startPauseBtn");
+    check("v5 breathing paused",
+      (await page.textContent("#phaseLabel")) === "一時停止中");
+    await page.locator(".pattern-preset").nth(1).click();
+    check("v5 breathing pattern switch resets",
+      (await page.textContent("#subDisplay")).includes("4-7-8"));
+    await layoutCheck(page, "mobile breathing");
+    await page.screenshot({ path: `${SHOTS}/mobile-breathing.png` });
+
+    /* chess: start, switch, pause, byoyomi note */
+    await page.goto(`${BASE}/chess.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    await page.click("#startPauseBtn");
+    await sleep(1200);
+    check("v5 chess sente counting",
+      (await page.textContent("#phaseLabel")).includes("先手") &&
+      (await page.textContent("#time0")) !== "10:00",
+      await page.textContent("#time0"));
+    await page.click("#side0");
+    check("v5 chess switches to gote",
+      (await page.textContent("#phaseLabel")).includes("後手"));
+    await page.click("#side0"); /* wrong side tap ignored */
+    check("v5 chess wrong-side tap ignored",
+      (await page.textContent("#phaseLabel")).includes("後手"));
+    await page.reload({ waitUntil: "load" });
+    check("v5 chess restore after reload",
+      (await page.textContent("#phaseLabel")).includes("後手"));
+    await page.click("#startPauseBtn"); /* pause */
+    check("v5 chess paused",
+      (await page.textContent("#phaseLabel")) === "一時停止中");
+    await page.click("#resetBtn");
+    check("v5 chess reset",
+      (await page.textContent("#time0")) === "10:00");
+    await layoutCheck(page, "mobile chess");
+    await page.screenshot({ path: `${SHOTS}/mobile-chess.png` });
+
+    /* countdown templates + QR + LINE */
+    await page.goto(`${BASE}/countdown.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "load" });
+    check("v5 countdown templates present",
+      (await page.locator(".template-target").count()) === 4);
+    await page.locator(".template-target").first().click();
+    await sleep(300);
+    check("v5 countdown template runs with label",
+      (await page.textContent("#phaseLabel")).includes("新年") &&
+      await page.isVisible("#cancelBtn"));
+    const lineHref = await page.getAttribute("#lineShareBtn", "href");
+    check("v5 LINE share link built",
+      lineHref.startsWith("https://line.me/R/share?text=") &&
+      decodeURIComponent(lineHref).includes("countdown"),
+      lineHref.slice(0, 80));
+    await page.click("#qrBtn");
+    await sleep(300);
+    check("v5 QR canvas shown with dark modules",
+      await page.isVisible("#qrWrap") &&
+      await page.evaluate(() => {
+        const cv = document.querySelector("#qrCanvas");
+        const ctx = cv.getContext("2d");
+        const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let dark = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] < 60) dark++;
+        return dark > 500;
+      }));
+    await page.click("#qrBtn");
+    check("v5 QR toggles off", !(await page.isVisible("#qrWrap")));
+    await page.click("#cancelBtn");
+    await layoutCheck(page, "mobile countdown v5");
+    await page.screenshot({ path: `${SHOTS}/mobile-countdown.png` });
+
+    /* kitchen + study + hiit mobile screenshots/layout */
+    for (const p of ["kitchen", "study", "hiit"]) {
+      await page.goto(`${BASE}/${p}.html`);
+      await layoutCheck(page, `mobile ${p} v5`);
+      await page.screenshot({ path: `${SHOTS}/mobile-${p}.png` });
+    }
+    /* home tool cards */
+    await page.goto(`${BASE}/index.html`);
+    check("v5 home tool cards",
+      (await page.locator(".tool-card").count()) === 11);
+    await layoutCheck(page, "mobile index v5");
     await ctx.close();
   }
 

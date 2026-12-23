@@ -52,6 +52,18 @@ Final hex roles:
 - `alarm.html` — アラーム (multiple alarms, weekday repeat or one-time,
   add/edit/delete/enable, next-alarm countdown, custom + preset snooze,
   missed-while-away shown honestly)
+- `kitchen.html` — キッチンタイマー (labelled dish presets as editable
+  目安, up to 12 simultaneous dish timers, +1分, voice/flash finish)
+- `study.html` — 勉強・試験タイマー (silent-first, hide-countdown,
+  last-5-minutes warning colour, printable study log in localStorage)
+- `hiit.html` — HIIT・インターバルタイマー (prepare/work/rest rounds x
+  sets, Tabata + other presets, phase voice announcements)
+- `metronome.html` — メトロノーム (30-240 BPM, tap tempo, beats per bar,
+  accent beat, visual dots for silent practice, lookahead scheduling)
+- `breathing.html` — 呼吸タイマー (box 4-4-4-4, 4-7-8, 4-4-6, 5-5;
+  animated circle, silent default, reduced-motion respected)
+- `chess.html` — 対局時計 (two-player tap switch, optional byoyomi
+  秒読み with count beeps, names, reload restore)
 - `404.html` — Japanese not-found page linking all tools
 
 Shared: `styles.css` (light/dark + 6 accent colour themes), `core.js`
@@ -91,6 +103,20 @@ drift; finish is also re-checked when the tab becomes visible again.
   routing is not verified until the live redeploy check.
 - Basic OG meta per page (no canonical — domain not decided yet).
 
+## v5 additions (23 Dec 2026, top unique features)
+Differentiation research (competitors actually run: timer.onl.jp,
+online-timer.jp, vclock.jp, onlinealarmkur, pomodorotimer.online,
+mihata.jp, stopwatch.jp) found no kitchen-labelled multi-dish mode,
+no silent study/exam packaging, no HIIT rounds mode, no metronome,
+no breathing timer, no QR/LINE countdown share in the checked set.
+Added those six plus 対局時計 with byoyomi. Countdown gained
+templates （新年/試験/誕生日/締切, dates editable), locally generated
+QR code (`qr.js`, byte mode EC-L v1-9, no external calls; matrix
+decode-verified with zxing-cpp for v1/v3/v6/v9 during development,
+real-phone scan not verified) and LINE share link. PiP mini timer
+deferred (document-picture-in-picture support varies). No keyword
+targeting claimed for the new pages; grouping/content later.
+
 Plain limit, stated in the help text: if the browser/tab is fully
 closed, nothing can ring — a static page cannot run while closed.
 On return, the finished/missed state is shown instead.
@@ -104,13 +130,13 @@ python3 -m http.server 8765
 
 ## Tests
 ```bash
-node tests/test-core.js   # 99 pure-math tests, no dependencies
-node tests/e2e.js         # 204 browser checks incl. system light/dark,
+node tests/test-core.js   # 144 pure-math tests, no dependencies
+node tests/e2e.js         # 314 browser checks incl. system light/dark,
                           # first visit + toggle persistence; needs
                           # playwright-core + Chromium (server running)
 ```
 Screenshots from the E2E run are in `screenshots/`
-(desktop 1280px + mobile 375px, all 6 pages).
+(desktop 1280px + mobile 375px, all 12 pages).
 
 ## Not verified yet
 - Real-device audible sound, ambient sound quality, vibration and

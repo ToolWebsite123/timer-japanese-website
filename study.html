@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>勉強・試験タイマー</title>
+<meta name="description" content="音を出さずに使える勉強・試験用タイマー。学習記録の印刷にも対応。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="勉強・試験タイマー">
+<meta property="og:description" content="音を出さずに使える勉強・試験用タイマー。学習記録の印刷にも対応。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="kitchen.html">キッチン</a>
+  <a href="study.html" aria-current="page">勉強・試験</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+  <a href="metronome.html">メトロノーム</a>
+  <a href="breathing.html">呼吸</a>
+  <a href="chess.html">対局時計</a>
+</nav>
+<main>
+
+  <h1>勉強・試験タイマー</h1>
+  <p class="lead">図書館や試験会場でも使える、音なし・画面の点滅で知らせるタイマーです。</p>
+  <section class="card" id="studyCard" aria-label="勉強・試験タイマー">
+    <p class="phase-label" id="phaseLabel">時間を選んでください</p>
+    <div class="display" id="display" role="timer" aria-label="残り時間">50:00</div>
+    <p class="sub-display" id="subDisplay"></p>
+    <div class="progress" id="progressWrap"><div id="progressBar"></div></div>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="startPauseBtn">スタート</button>
+      <button type="button" class="btn" id="resetBtn">リセット</button>
+      <button type="button" class="btn btn-danger" id="stopAlarmBtn" hidden>お知らせを止める</button>
+    </div>
+    <p class="section-title">試験・勉強の目安</p>
+    <div class="presets" id="studyPresets"></div>
+    <div class="hms">
+      <label>時間<input type="number" id="inH" min="0" max="99" value="0" inputmode="numeric"></label><span class="colon">:</span>
+      <label>分<input type="number" id="inM" min="0" max="999" value="50" inputmode="numeric"></label><span class="colon">:</span>
+      <label>秒<input type="number" id="inS" min="0" max="999" value="0" inputmode="numeric"></label>
+    </div>
+    <div class="settings">
+      <label class="field">科目・名前<input type="text" id="subjectInput" class="wide" maxlength="40" placeholder="例：数学"></label>
+      <label class="check"><input type="checkbox" id="hideToggle"> 残り時間を隠す</label>
+      <label class="check"><input type="checkbox" id="soundToggle"> 音も鳴らす（初期は消音）</label>
+      <label class="check"><input type="checkbox" id="flashToggle" checked> 終了時に画面を点滅させる</label>
+    </div>
+    <div class="settings" id="soundSettings"></div>
+    <div class="settings">
+      <span id="notifySettings"></span>
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="bigBtn">大画面表示</button>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+  </section>
+  <section class="card" id="logCard" aria-label="学習記録">
+    <h2 class="section-title" style="text-align:left;margin-top:0;font-size:1.05rem;color:var(--text)">学習記録</h2>
+    <p class="lead" style="margin-bottom:8px">終わった勉強を記録できます。印刷して紙の記録にもできます。</p>
+    <div class="settings" style="border-top:none">
+      <label class="field">科目<input type="text" id="logSubject" class="wide" maxlength="40" placeholder="例：英語"></label>
+      <label class="field">分<input type="number" id="logMinutes" min="1" max="999" value="50" inputmode="numeric"></label>
+      <button type="button" class="btn" id="addLogBtn">記録を追加</button>
+      <button type="button" class="btn btn-ghost" id="printLogBtn">記録を印刷</button>
+    </div>
+    <div id="logWrap"></div>
+    <p class="empty-note" id="logEmpty">まだ記録がありません。</p>
+    <p class="sub-display" id="logTotal"></p>
+  </section>
+  <section class="card help"><h2>使い方</h2><ul>
+    <li>初期設定は消音です。終了時は画面の点滅で知らせます。</li>
+    <li>残り5分になると数字の色が変わります。「残り時間を隠す」で集中できます。</li>
+    <li>再読み込みしても続きから再開します。キーボード：<kbd>Space</kbd> 開始・一時停止、<kbd>R</kbd> リセット。</li>
+  </ul></section>
+
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="study.js"></script>
+</body>
+</html>

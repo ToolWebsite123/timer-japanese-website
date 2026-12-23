@@ -369,6 +369,170 @@
     return { status: "none" };
   }
 
+  /* ---- HIIT / interval training ---- */
+  /* cfg: {prepareSec, workSec, restSec, rounds, sets, setRestSec}
+     Position at elapsedMs. Phases: prepare -> (work -> rest) x rounds,
+     setRest between sets (no rest after the final work of a set when it
+     is the last round overall; between sets setRest replaces rest). */
+  function sanitizeHiit(cfg) {
+    cfg = cfg || {};
+    return {
+      prepareSec: clampInt(cfg.prepareSec, 0, 600),
+      workSec: clampInt(cfg.workSec, 1, 3600),
+      restSec: clampInt(cfg.restSec, 0, 3600),
+      rounds: clampInt(cfg.rounds, 1, 99),
+      sets: clampInt(cfg.sets, 1, 20),
+      setRestSec: clampInt(cfg.setRestSec, 0, 3600),
+    };
+  }
+  function hiitSegments(cfg) {
+    const c = sanitizeHiit(cfg);
+    const segs = [];
+    if (c.prepareSec > 0) segs.push({ phase: "prepare", ms: c.prepareSec * 1000, round: 0, set: 1 });
+    for (let set = 1; set <= c.sets; set++) {
+      for (let round = 1; round <= c.rounds; round++) {
+        segs.push({ phase: "work", ms: c.workSec * 1000, round, set });
+        const lastOverall = set === c.sets && round === c.rounds;
+        if (lastOverall) break;
+        if (round === c.rounds) {
+          if (c.setRestSec > 0) segs.push({ phase: "setRest", ms: c.setRestSec * 1000, round, set });
+        } else if (c.restSec > 0) {
+          segs.push({ phase: "rest", ms: c.restSec * 1000, round, set });
+        }
+      }
+    }
+    return segs;
+  }
+  function hiitTotalMs(cfg) {
+    return hiitSegments(cfg).reduce((a, s) => a + s.ms, 0);
+  }
+  function hiitPosition(cfg, elapsedMs) {
+    const segs = hiitSegments(cfg);
+    const totalMs = segs.reduce((a, s) => a + s.ms, 0);
+    const elapsed = Math.max(0, elapsedMs);
+    if (elapsed >= totalMs) {
+      const last = segs[segs.length - 1];
+      return { done: true, phase: "done", round: last.round, set: last.set,
+        segmentRemainingMs: 0, totalRemainingMs: 0, totalMs, segmentIndex: segs.length - 1 };
+    }
+    let within = elapsed;
+    for (let i = 0; i < segs.length; i++) {
+      if (within < segs[i].ms) {
+        return { done: false, phase: segs[i].phase, round: segs[i].round,
+          set: segs[i].set, segmentElapsedMs: within,
+          segmentRemainingMs: segs[i].ms - within,
+          totalRemainingMs: totalMs - elapsed, totalMs, segmentIndex: i };
+      }
+      within -= segs[i].ms;
+    }
+    return { done: true, phase: "done", round: 0, set: 0,
+      segmentRemainingMs: 0, totalRemainingMs: 0, totalMs, segmentIndex: segs.length - 1 };
+  }
+
+  /* ---- metronome tap tempo ---- */
+  /* taps: ascending epoch ms. Uses the last up-to-8 taps; returns BPM
+     rounded, clamped 30..240, or null when fewer than 2 usable taps. */
+  function tapTempoBpm(taps) {
+    if (!Array.isArray(taps)) return null;
+    const clean = taps.filter((t) => Number.isFinite(t)).slice(-8);
+    if (clean.length < 2) return null;
+    const span = clean[clean.length - 1] - clean[0];
+    if (span <= 0) return null;
+    const bpm = Math.round(60000 / (span / (clean.length - 1)));
+    return Math.min(240, Math.max(30, bpm));
+  }
+
+  /* ---- breathing timer ---- */
+  const BREATH_PATTERNS = {
+    box:    { label: "ボックス呼吸 4-4-4-4", phases: [["吸う", 4], ["止める", 4], ["吐く", 4], ["止める", 4]] },
+    relax:  { label: "4-7-8呼吸", phases: [["吸う", 4], ["止める", 7], ["吐く", 8]] },
+    calm:   { label: "ゆっくり呼吸 4-4-6", phases: [["吸う", 4], ["止める", 4], ["吐く", 6]] },
+    equal:  { label: "等間隔呼吸 5-5", phases: [["吸う", 5], ["吐く", 5]] },
+  };
+  function breathingPosition(patternId, elapsedMs) {
+    const pattern = BREATH_PATTERNS[patternId] || BREATH_PATTERNS.box;
+    const cycleMs = pattern.phases.reduce((a, p) => a + p[1] * 1000, 0);
+    const elapsed = Math.max(0, elapsedMs);
+    const cycle = Math.floor(elapsed / cycleMs) + 1;
+    let within = elapsed % cycleMs;
+    for (let i = 0; i < pattern.phases.length; i++) {
+      const [label, sec] = pattern.phases[i];
+      const ms = sec * 1000;
+      if (within < ms) {
+        return { label, phaseIndex: i, cycle, cycleMs,
+          phaseElapsedMs: within, phaseRemainingMs: ms - within,
+          phaseProgress01: within / ms };
+      }
+      within -= ms;
+    }
+    return { label: pattern.phases[0][0], phaseIndex: 0, cycle, cycleMs,
+      phaseElapsedMs: 0, phaseRemainingMs: pattern.phases[0][1] * 1000,
+      phaseProgress01: 0 };
+  }
+
+  /* ---- countdown templates ---- */
+  /* Returns {targetTs, label} for a template id relative to nowTs.
+     Dates are editable defaults, not claims about real exam dates. */
+  function countdownTemplate(id, nowTs) {
+    const now = new Date(nowTs);
+    const y = now.getFullYear();
+    if (id === "newYear") {
+      let ts = new Date(y + 1, 0, 1).getTime();
+      return { targetTs: ts, label: "新年" };
+    }
+    if (id === "exam") {
+      /* default: 30 days ahead at 09:00, user edits the real date */
+      const d = new Date(nowTs + 30 * 86400000);
+      d.setHours(9, 0, 0, 0);
+      return { targetTs: d.getTime(), label: "試験" };
+    }
+    if (id === "birthday") {
+      const d = new Date(nowTs + 7 * 86400000);
+      d.setHours(0, 0, 0, 0);
+      return { targetTs: d.getTime(), label: "誕生日" };
+    }
+    if (id === "deadline") {
+      const d = new Date(nowTs + 86400000);
+      d.setHours(17, 0, 0, 0);
+      if (d.getTime() <= nowTs) d.setDate(d.getDate() + 1);
+      return { targetTs: d.getTime(), label: "締切" };
+    }
+    return null;
+  }
+
+  /* ---- chess / shogi clock ---- */
+  /* state: {remainingMs:[a,b], active:0|1|null, lastTs, byoyomiMs,
+     byoyomiUsed:[bool,bool]} Pure transition helpers for tests. */
+  function chessPress(state, nowTs) {
+    const s = {
+      remainingMs: state.remainingMs.slice(),
+      active: state.active, lastTs: state.lastTs,
+      byoyomiMs: state.byoyomiMs || 0,
+      byoyomiUsed: (state.byoyomiUsed || [false, false]).slice(),
+    };
+    if (s.active === null || s.active === undefined) {
+      s.active = 0; s.lastTs = nowTs; return s;
+    }
+    const elapsed = Math.max(0, nowTs - s.lastTs);
+    s.remainingMs[s.active] = Math.max(0, s.remainingMs[s.active] - elapsed);
+    /* entering byoyomi: main time exhausted -> byoyomi period starts */
+    if (s.remainingMs[s.active] === 0 && s.byoyomiMs > 0 && !s.byoyomiUsed[s.active]) {
+      s.remainingMs[s.active] = s.byoyomiMs;
+      s.byoyomiUsed[s.active] = true;
+    }
+    s.active = s.active === 0 ? 1 : 0;
+    s.lastTs = nowTs;
+    return s;
+  }
+  function chessRemaining(state, nowTs) {
+    const rem = state.remainingMs.slice();
+    if (state.active !== null && state.active !== undefined) {
+      rem[state.active] = Math.max(0,
+        rem[state.active] - Math.max(0, nowTs - state.lastTs));
+    }
+    return rem;
+  }
+
   return {
     pad, formatClock, formatStopwatch, hmsToMs, msToHms, clampInt,
     remainingMs, progress01, alarmTarget, isTomorrow,
@@ -378,5 +542,8 @@
     nextAlarmFire, alarmDaysLabel, sanitizeAlarms, nextEnabledAlarm,
     buildTimerShareQuery, parseTimerShare,
     encodeRoutineShare, decodeRoutineShare, restoreCountdown,
+    sanitizeHiit, hiitSegments, hiitTotalMs, hiitPosition,
+    tapTempoBpm, BREATH_PATTERNS, breathingPosition,
+    countdownTemplate, chessPress, chessRemaining,
   };
 });

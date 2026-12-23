@@ -2,12 +2,16 @@
    HTML is network-first (fresh page when online, cache when offline);
    static assets are stale-while-revalidate. Bump CACHE on each release. */
 "use strict";
-const CACHE = "taimeru-v4-20261223";
+const CACHE = "taimeru-v5-20261223";
 const CORE_ASSETS = [
   "./", "index.html", "stopwatch.html", "pomodoro.html", "routine.html",
-  "countdown.html", "alarm.html", "404.html", "styles.css",
+  "countdown.html", "alarm.html", "kitchen.html", "study.html",
+  "hiit.html", "metronome.html", "breathing.html", "chess.html",
+  "404.html", "styles.css",
   "core.js", "common.js", "timer.js", "stopwatch.js", "pomodoro.js",
-  "routine.js", "countdown.js", "alarm.js", "favicon.svg",
+  "routine.js", "countdown.js", "alarm.js", "kitchen.js", "study.js",
+  "hiit.js", "metronome.js", "breathing.js", "chess.js", "qr.js",
+  "favicon.svg",
   "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "icon-maskable-512.png",
 ];

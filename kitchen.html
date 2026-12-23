@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キッチンタイマー</title>
+<meta name="description" content="料理ごとに複数のタイマーを同時に。音声と画面の点滅でお知らせします。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="キッチンタイマー">
+<meta property="og:description" content="料理ごとに複数のタイマーを同時に。音声と画面の点滅でお知らせします。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="kitchen.html" aria-current="page">キッチン</a>
+  <a href="study.html">勉強・試験</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+  <a href="metronome.html">メトロノーム</a>
+  <a href="breathing.html">呼吸</a>
+  <a href="chess.html">対局時計</a>
+</nav>
+<main>
+
+  <h1>キッチンタイマー</h1>
+  <p class="lead">料理ごとにタイマーを分けて同時に計れます。時間は目安です。食材や器具に合わせて変更してください。</p>
+  <section class="card" id="kitchenCard" aria-label="キッチンタイマー">
+    <p class="phase-label" id="phaseLabel">料理を選ぶか追加してください</p>
+    <div class="display" id="display" role="timer" aria-label="次の終了まで">--:--</div>
+    <p class="sub-display" id="subDisplay"></p>
+    <p class="section-title">料理の目安（押すと追加して開始）</p>
+    <div class="presets" id="dishPresets"></div>
+    <div class="settings">
+      <label class="field">料理名<input type="text" id="dishName" class="wide" maxlength="30" placeholder="例：味噌汁"></label>
+      <label class="field">分<input type="number" id="dishMin" min="0" max="999" value="5" inputmode="numeric"></label>
+      <label class="field">秒<input type="number" id="dishSec" min="0" max="999" value="0" inputmode="numeric"></label>
+      <button type="button" class="btn" id="addDishBtn">追加して開始</button>
+    </div>
+    <div class="multi-grid" id="dishGrid"></div>
+    <p class="empty-note" id="dishEmpty">まだタイマーがありません。</p>
+    <div class="settings" id="soundSettings"></div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="flashToggle" checked> 終了時に画面を点滅させる</label>
+      <span id="notifySettings"></span>
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-danger" id="stopAlarmBtn" hidden>音を止める</button>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+  </section>
+  <section class="card help"><h2>使い方</h2><ul>
+    <li>プリセットの時間は一般的な目安です。必ず様子を見て調整してください。</li>
+    <li>手が離せないときは、音声のお知らせをオンにすると料理名を読み上げます。</li>
+    <li>再読み込みしても、実行中のタイマーは続きから再開します。</li>
+  </ul></section>
+
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="kitchen.js"></script>
+</body>
+</html>

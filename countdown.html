@@ -25,11 +25,17 @@
 </header>
 <nav class="tool-nav" aria-label="ツール">
   <a href="index.html">タイマー</a>
-  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="kitchen.html">キッチン</a>
+  <a href="study.html">勉強・試験</a>
   <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
   <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
   <a href="countdown.html" aria-current="page">カウントダウン</a>
   <a href="alarm.html">アラーム</a>
+  <a href="metronome.html">メトロノーム</a>
+  <a href="breathing.html">呼吸</a>
+  <a href="chess.html">対局時計</a>
 </nav>
 <main>
   <h1>カウントダウンタイマー</h1>
@@ -49,6 +55,13 @@
         <input type="text" id="countdownLabel" class="wide" maxlength="40" placeholder="例：試験当日">
       </label>
     </div>
+    <p class="section-title">テンプレート（日時は変更できます）</p>
+    <div class="presets" id="templatePresets">
+      <button type="button" class="chip template-target" data-template="newYear">新年まで</button>
+      <button type="button" class="chip template-target" data-template="exam">試験まで</button>
+      <button type="button" class="chip template-target" data-template="birthday">誕生日まで</button>
+      <button type="button" class="chip template-target" data-template="deadline">締切まで</button>
+    </div>
     <div class="presets">
       <button type="button" class="chip quick-target" data-quick="tomorrow">明日の0時</button>
       <button type="button" class="chip quick-target" data-quick="nextMonth">来月1日の0時</button>
@@ -59,6 +72,12 @@
       <button type="button" class="btn" id="cancelBtn" hidden>取り消す</button>
       <button type="button" class="btn btn-danger" id="stopAlarmBtn" hidden>音を止める</button>
       <button type="button" class="btn btn-ghost" id="shareBtn">リンクをコピー</button>
+      <button type="button" class="btn btn-ghost" id="qrBtn">QRコードを表示</button>
+      <a class="btn btn-ghost" id="lineShareBtn" href="#" target="_blank" rel="noopener">LINEで送る</a>
+    </div>
+    <div class="qr-wrap" id="qrWrap" hidden>
+      <canvas id="qrCanvas" width="264" height="264" role="img" aria-label="共有リンクのQRコード"></canvas>
+      <p class="setting-note">スマホのカメラで読み取ると、同じカウントダウンが開きます。教室やイベントの掲示にも使えます。</p>
     </div>
 
     <div class="settings" id="soundSettings"></div>
@@ -84,6 +103,7 @@
 <footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
 <script src="core.js"></script>
 <script src="common.js"></script>
+<script src="qr.js"></script>
 <script src="countdown.js"></script>
 </body>
 </html>

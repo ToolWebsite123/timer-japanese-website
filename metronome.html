@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>メトロノーム</title>
+<meta name="description" content="BPM指定とタップテンポに対応したブラウザメトロノーム。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="メトロノーム">
+<meta property="og:description" content="BPM指定とタップテンポに対応したブラウザメトロノーム。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="kitchen.html">キッチン</a>
+  <a href="study.html">勉強・試験</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+  <a href="metronome.html" aria-current="page">メトロノーム</a>
+  <a href="breathing.html">呼吸</a>
+  <a href="chess.html">対局時計</a>
+</nav>
+<main>
+
+  <h1>メトロノーム</h1>
+  <p class="lead">楽器の練習に。音と画面の点滅、どちらでも拍を取れます。</p>
+  <section class="card" id="metroCard" aria-label="メトロノーム">
+    <p class="phase-label" id="phaseLabel">テンポを設定してください</p>
+    <div class="display" id="display" role="timer" aria-label="BPM">120</div>
+    <p class="sub-display">BPM</p>
+    <div class="beat-row" id="beatRow" aria-hidden="true"></div>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="startStopBtn">スタート</button>
+      <button type="button" class="btn" id="tapBtn">タップでテンポ</button>
+    </div>
+    <div class="settings">
+      <label class="field field-range">テンポ
+        <input type="range" id="bpmRange" min="30" max="240" step="1" value="120" aria-label="テンポ">
+      </label>
+      <label class="field">BPM<input type="number" id="bpmInput" min="30" max="240" value="120" inputmode="numeric"></label>
+      <label class="field">拍子
+        <select id="beatsSelect" aria-label="拍子">
+          <option value="2">2拍子</option><option value="3">3拍子</option>
+          <option value="4" selected>4拍子</option><option value="6">6拍子</option>
+        </select>
+      </label>
+      <label class="field field-range">音量
+        <input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="音量">
+      </label>
+    </div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="soundToggle" checked> 音を鳴らす</label>
+      <label class="check"><input type="checkbox" id="accentToggle" checked> 1拍目を強くする</label>
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+    <p class="sub-display" id="tempoName"></p>
+  </section>
+  <section class="card help"><h2>使い方</h2><ul>
+    <li>「タップでテンポ」を曲に合わせて数回押すと、BPMを自動で測ります。</li>
+    <li>音を消しても、丸いランプの点滅で拍が分かります。</li>
+    <li>キーボード：<kbd>Space</kbd> 開始・停止、<kbd>T</kbd> タップ。</li>
+  </ul></section>
+
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="metronome.js"></script>
+</body>
+</html>

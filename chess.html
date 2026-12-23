@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>対局時計</title>
+<meta name="description" content="将棋・囲碁・チェス用の対局時計。秒読みにも対応します。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="対局時計">
+<meta property="og:description" content="将棋・囲碁・チェス用の対局時計。秒読みにも対応します。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="kitchen.html">キッチン</a>
+  <a href="study.html">勉強・試験</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+  <a href="metronome.html">メトロノーム</a>
+  <a href="breathing.html">呼吸</a>
+  <a href="chess.html" aria-current="page">対局時計</a>
+</nav>
+<main>
+
+  <h1>対局時計</h1>
+  <p class="lead">自分の手番が終わったら、自分の側をタップしてください。相手の時間が動き始めます。</p>
+  <section class="card" id="chessCard" aria-label="対局時計">
+    <p class="phase-label" id="phaseLabel">スタートを押してください</p>
+    <div class="chess-grid">
+      <button type="button" class="chess-side" id="side0" aria-label="先手の時計">
+        <span class="chess-name" id="name0">先手</span>
+        <span class="chess-time" id="time0">10:00</span>
+        <span class="chess-note" id="note0"></span>
+      </button>
+      <button type="button" class="chess-side" id="side1" aria-label="後手の時計">
+        <span class="chess-name" id="name1">後手</span>
+        <span class="chess-time" id="time1">10:00</span>
+        <span class="chess-note" id="note1"></span>
+      </button>
+    </div>
+    <div class="display" id="display" role="timer" aria-label="手番の残り時間" hidden>10:00</div>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="startPauseBtn">スタート</button>
+      <button type="button" class="btn" id="resetBtn">リセット</button>
+    </div>
+    <div class="settings">
+      <label class="field">持ち時間（分）<input type="number" id="minutesInput" min="1" max="999" value="10" inputmode="numeric"></label>
+      <label class="field">秒読み（秒・0でなし）<input type="number" id="byoyomiInput" min="0" max="300" value="30" inputmode="numeric"></label>
+      <label class="field">先手の名前<input type="text" id="name0Input" class="wide" maxlength="20" placeholder="先手"></label>
+      <label class="field">後手の名前<input type="text" id="name1Input" class="wide" maxlength="20" placeholder="後手"></label>
+    </div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="soundToggle" checked> 時間切れ・秒読みで音を鳴らす</label>
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+  </section>
+  <section class="card help"><h2>使い方</h2><ul>
+    <li>持ち時間がなくなると秒読みに入ります（設定した場合）。</li>
+    <li>再読み込みしても対局の状態は保存されます。</li>
+    <li>キーボード：<kbd>Space</kbd> 手番を交代、<kbd>R</kbd> リセット。</li>
+  </ul></section>
+
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="chess.js"></script>
+</body>
+</html>

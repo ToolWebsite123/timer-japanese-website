@@ -138,18 +138,61 @@
     targetInput.value = toLocalInputValue(ts);
     start(ts);
   }));
-  $("#shareBtn").addEventListener("click", async () => {
+  function shareUrl() {
     const ts = state === "idle"
       ? new Date(targetInput.value).getTime() : targetTs;
-    if (!Number.isFinite(ts)) { UI.toast("先に日時を選んでください"); return; }
+    if (!Number.isFinite(ts)) return null;
     const q = new URLSearchParams({ to: new Date(ts).toISOString() });
     if (label()) q.set("label", label());
-    const url = `${location.origin}${location.pathname}?${q.toString()}`;
+    return `${location.origin}${location.pathname}?${q.toString()}`;
+  }
+  function syncLineShare() {
+    const url = shareUrl();
+    const btn = $("#lineShareBtn");
+    if (!btn) return;
+    if (!url) { btn.href = "#"; return; }
+    const text = label() ? `「${label()}」までカウントダウン中` : "カウントダウン中";
+    btn.href = "https://line.me/R/share?text=" +
+      encodeURIComponent(`${text}\n${url}`);
+  }
+  $("#shareBtn").addEventListener("click", async () => {
+    const url = shareUrl();
+    if (!url) { UI.toast("先に日時を選んでください"); return; }
     try {
       await navigator.clipboard.writeText(url);
       UI.toast("リンクをコピーしました");
     } catch (e) { UI.toast(url); }
   });
+  $("#qrBtn").addEventListener("click", () => {
+    const url = shareUrl();
+    if (!url) { UI.toast("先に日時を選んでください"); return; }
+    const wrap = $("#qrWrap");
+    if (!wrap.hidden) { wrap.hidden = true; return; }
+    const qr = window.TimerQR && window.TimerQR.makeMatrix(url);
+    if (!qr) { UI.toast("リンクが長すぎてQRにできません。名前を短くしてください"); return; }
+    const canvas = $("#qrCanvas");
+    const quiet = 4, scale = Math.floor(canvas.width / (qr.size + quiet * 2));
+    const dim = (qr.size + quiet * 2) * scale;
+    canvas.width = dim; canvas.height = dim;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = "#000000";
+    qr.modules.forEach((row, r) => row.forEach((dark, c) => {
+      if (dark) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    }));
+    wrap.hidden = false;
+    UI.announce("QRコードを表示しました");
+  });
+  UI.$$(".template-target").forEach((btn) => btn.addEventListener("click", () => {
+    const tpl = C.countdownTemplate(btn.dataset.template, Date.now());
+    if (!tpl) return;
+    targetInput.value = toLocalInputValue(tpl.targetTs);
+    labelInput.value = tpl.label;
+    start(tpl.targetTs);
+    syncLineShare();
+  }));
+  [targetInput, labelInput].forEach((el) =>
+    el.addEventListener("input", syncLineShare));
   $("#fullscreenBtn").addEventListener("click", () => UI.toggleFullscreen($("#countdownCard")));
   $("#bigBtn").addEventListener("click", (e) => UI.toggleBig($("#countdownCard"), e.currentTarget));
   wakeToggle.addEventListener("change", () => {
@@ -193,5 +236,6 @@
     }
     render();
   }
+  syncLineShare();
   setInterval(render, 250);
 })();

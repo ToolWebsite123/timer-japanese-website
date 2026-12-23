@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>呼吸タイマー</title>
+<meta name="description" content="ボックス呼吸や4-7-8呼吸を円のアニメーションで案内します。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="呼吸タイマー">
+<meta property="og:description" content="ボックス呼吸や4-7-8呼吸を円のアニメーションで案内します。">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="kitchen.html">キッチン</a>
+  <a href="study.html">勉強・試験</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="hiit.html">HIIT</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+  <a href="metronome.html">メトロノーム</a>
+  <a href="breathing.html" aria-current="page">呼吸</a>
+  <a href="chess.html">対局時計</a>
+</nav>
+<main>
+
+  <h1>呼吸タイマー</h1>
+  <p class="lead">円の動きに合わせてゆっくり呼吸します。音は初期設定で消音です。</p>
+  <section class="card" id="breathCard" aria-label="呼吸タイマー">
+    <p class="phase-label" id="phaseLabel">パターンを選んでください</p>
+    <div class="breath-wrap"><div class="breath-circle" id="breathCircle"><span id="breathCount">4</span></div></div>
+    <div class="display" id="display" role="timer" aria-label="経過時間" style="font-size:clamp(2rem,10vw,3.5rem)">00:00</div>
+    <p class="sub-display" id="subDisplay"></p>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="startPauseBtn">スタート</button>
+      <button type="button" class="btn" id="resetBtn">リセット</button>
+    </div>
+    <p class="section-title">呼吸パターン</p>
+    <div class="presets" id="patternPresets"></div>
+    <div class="settings">
+      <label class="field">時間（分）<input type="number" id="minutesInput" min="1" max="120" value="5" inputmode="numeric"></label>
+      <label class="check"><input type="checkbox" id="soundToggle"> 終了時にやさしい音を鳴らす</label>
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+  </section>
+  <section class="card help"><h2>使い方</h2><ul>
+    <li>円が大きくなるときに吸い、小さくなるときに吐きます。</li>
+    <li>無理のない範囲で行ってください。気分が悪くなったら中止してください。</li>
+    <li>キーボード：<kbd>Space</kbd> 開始・一時停止、<kbd>R</kbd> リセット。</li>
+  </ul></section>
+
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="breathing.js"></script>
+</body>
+</html>

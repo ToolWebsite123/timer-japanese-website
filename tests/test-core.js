@@ -201,3 +201,74 @@ eq(C.restoreCountdown({state:"running"}, t0), {status:"none"},
 
 
 console.log(`\n${passed} tests passed`);
+
+/* ---- v5 unique tools ---- */
+const QR = require("../qr.js");
+/* HIIT phase math: prepare10 work20 rest10 x8 = 10+8*20+7*10=240s */
+const tabata = { prepareSec: 10, workSec: 20, restSec: 10, rounds: 8, sets: 1, setRestSec: 60 };
+eq(C.hiitTotalMs(tabata), 240000, "hiit tabata total");
+eq(C.hiitPosition(tabata, 0).phase, "prepare", "hiit starts prepare");
+eq(C.hiitPosition(tabata, 10000).phase, "work", "hiit work after prepare");
+eq(C.hiitPosition(tabata, 10000).round, 1, "hiit round 1");
+eq(C.hiitPosition(tabata, 30000).phase, "rest", "hiit rest after work");
+eq(C.hiitPosition(tabata, 40000).round, 2, "hiit round 2");
+eq(C.hiitPosition(tabata, 239999).done, false, "hiit not done before end");
+eq(C.hiitPosition(tabata, 240000).done, true, "hiit done at total");
+eq(C.hiitPosition(tabata, 10000).segmentRemainingMs, 20000, "hiit segment remaining");
+/* sets: work10 rest5 x2 rounds, setRest30, 2 sets = 10+5+10+30+10+5+10=80 */
+const setsCfg = { prepareSec: 0, workSec: 10, restSec: 5, rounds: 2, sets: 2, setRestSec: 30 };
+eq(C.hiitTotalMs(setsCfg), 80000, "hiit sets total");
+eq(C.hiitPosition(setsCfg, 25000).phase, "setRest", "hiit set rest phase");
+eq(C.hiitPosition(setsCfg, 55000).set, 2, "hiit second set");
+eq(C.sanitizeHiit({ workSec: 0, rounds: 500 }).workSec, 1, "hiit sanitize work min");
+eq(C.sanitizeHiit({ rounds: 500 }).rounds, 99, "hiit sanitize rounds cap");
+
+/* tap tempo */
+eq(C.tapTempoBpm([0, 500, 1000, 1500]), 120, "tap tempo 120bpm");
+eq(C.tapTempoBpm([0, 1000]), 60, "tap tempo 60bpm");
+eq(C.tapTempoBpm([0]), null, "tap tempo one tap null");
+eq(C.tapTempoBpm([]), null, "tap tempo empty null");
+eq(C.tapTempoBpm([0, 100]), 240, "tap tempo clamps 240");
+eq(C.tapTempoBpm([0, 4000]), 30, "tap tempo clamps 30");
+
+/* breathing cycles */
+eq(C.breathingPosition("box", 0).label, "吸う", "breath box inhale");
+eq(C.breathingPosition("box", 4000).label, "止める", "breath box hold");
+eq(C.breathingPosition("box", 8000).label, "吐く", "breath box exhale");
+eq(C.breathingPosition("box", 16000).cycle, 2, "breath box cycle 2");
+eq(C.breathingPosition("relax", 4000).phaseRemainingMs, 7000, "breath 4-7-8 hold 7s");
+eq(C.breathingPosition("nope", 0).label, "吸う", "breath unknown pattern falls back");
+
+/* countdown templates */
+const dec23 = new Date(2026, 11, 23, 12, 0).getTime();
+eq(C.countdownTemplate("newYear", dec23).targetTs,
+  new Date(2027, 0, 1).getTime(), "template new year");
+eq(C.countdownTemplate("newYear", dec23).label, "新年", "template new year label");
+eq(C.countdownTemplate("exam", dec23).targetTs > dec23, true, "template exam future");
+eq(new Date(C.countdownTemplate("exam", dec23).targetTs).getHours(), 9, "template exam 09:00");
+eq(C.countdownTemplate("deadline", dec23).targetTs > dec23, true, "template deadline future");
+eq(C.countdownTemplate("bogus", dec23), null, "template unknown null");
+
+/* chess clock + byoyomi */
+let game = { remainingMs: [600000, 600000], active: null, lastTs: 0, byoyomiMs: 30000, byoyomiUsed: [false, false] };
+game = C.chessPress(game, 1000);
+eq(game.active, 0, "chess first press starts sente");
+game = C.chessPress(game, 11000);
+eq(game.remainingMs[0], 590000, "chess sente used 10s");
+eq(game.active, 1, "chess switches to gote");
+eq(C.chessRemaining(game, 16000)[1], 595000, "chess gote counting");
+let byo = { remainingMs: [5000, 600000], active: 0, lastTs: 0, byoyomiMs: 30000, byoyomiUsed: [false, false] };
+byo = C.chessPress(byo, 8000);
+eq(byo.remainingMs[0], 30000, "chess enters byoyomi");
+eq(byo.byoyomiUsed[0], true, "chess byoyomi flag");
+
+/* QR encoder structure (decode verified separately with zxing) */
+const qr1 = QR.makeMatrix("HELLO WORLD");
+eq(qr1.version, 1, "qr short text v1");
+eq(qr1.size, 21, "qr v1 size 21");
+eq(qr1.modules[0][0] && qr1.modules[0][6] && qr1.modules[6][0], true, "qr finder corners dark");
+eq(qr1.modules[1][1], false, "qr finder inner light");
+const qrUrl = QR.makeMatrix("https://timer-japanese-website.morecodetranslator.workers.dev/countdown.html?to=2027-01-01T00%3A00%3A00.000Z");
+eq(qrUrl.size, qrUrl.version * 4 + 17, "qr size formula");
+eq(QR.makeMatrix("x".repeat(231)), null, "qr too long null");
+eq(QR.dataCapacityBytes(9), 230, "qr v9 capacity");

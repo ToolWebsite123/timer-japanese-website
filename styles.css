@@ -627,7 +627,8 @@ svg use{pointer-events:none}
 .phase-label{letter-spacing:.14em;text-transform:none;font-size:.95rem}
 
 /* glowing digits + progress ring */
-.display-wrap{position:relative;display:grid;place-items:center;margin:6px auto 2px;width:min(430px,100%);aspect-ratio:2.05}
+.display-wrap{position:relative;display:grid;place-items:center;margin:10px auto 6px;width:min(400px,100%);aspect-ratio:1}
+.card.big-mode .display-wrap{width:min(78vmin,620px)}
 .display-wrap::before,.display-wrap::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
 .display-wrap::before{
   inset:0;background:conic-gradient(from -90deg,var(--tool1),var(--tool2) calc(var(--p,0)*1%),rgba(127,127,127,.20) 0);
@@ -637,7 +638,9 @@ svg use{pointer-events:none}
   transition:--p .2s linear;
 }
 .display-wrap::after{inset:16px;background:radial-gradient(closest-side,color-mix(in srgb,var(--tool1) 15%,transparent),transparent 72%)}
-.display-wrap .display{position:relative;z-index:1;margin:0}
+.display-wrap .display{position:relative;z-index:1;margin:0;max-width:82%;font-size:clamp(2.7rem,14.5vw,6rem);white-space:nowrap}
+html.large-text .display-wrap .display{font-size:clamp(3rem,16vw,6.8rem)}
+.card.big-mode .display-wrap .display{font-size:clamp(4rem,18vmin,10rem)}
 .display{text-shadow:0 0 26px color-mix(in srgb,var(--tool1) 42%,transparent),0 3px 0 rgba(0,0,0,.18)}
 :root[data-theme="light"] .display{text-shadow:0 0 18px color-mix(in srgb,var(--tool1) 45%,transparent)}
 .display.overtime{text-shadow:0 0 26px rgba(255,70,70,.55)}

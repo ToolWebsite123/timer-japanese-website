@@ -1019,6 +1019,10 @@ async function layoutCheck(page, label) {
     check("v6 progress ring wrap + footer links",
       (await page.locator(".display-wrap .display").count()) === 1 &&
       (await page.locator(".footer-links a").count()) === 12);
+    const ringBox = await page.locator(".display-wrap").boundingBox();
+    check("v6 progress ring is a true circle",
+      !!ringBox && Math.abs(ringBox.width - ringBox.height) <= 1,
+      ringBox ? `${Math.round(ringBox.width)}x${Math.round(ringBox.height)}` : "no box");
     await page.goto(`${BASE}/kitchen.html`);
     check("v6 page hero band",
       (await page.locator(".page-hero-icon").count()) === 1);

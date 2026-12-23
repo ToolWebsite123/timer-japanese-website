@@ -6,6 +6,17 @@ Temporary Cloudflare Worker: https://timer-japanese-website.morecodetranslator.w
 re-upload timer-cloudflare-deploy.zip after changes)
 
 Static site, no backend/database/AI, no external dependencies.
+
+## Design v6 (23 Dec 2026, owner: structure boring / no images)
+Full visual redesign: original inline-SVG hero illustration (glowing
+timer + orbiting kitchen/study/HIIT/breathing chips), gradient-mesh
+background, glass sticky header with logo mark, per-tool colour
+identity + illustrated header band on every tool page, 11 tool cards
+each with its own SVG icon scene/gradient, feature + 3-step sections,
+glowing digits with conic progress ring, colourful preset chips,
+micro-animations (float/orbit/reveal/hover, reduced-motion safe),
+footer tool-link grid. Charcoal/amber identity kept; light mode warm
+cream with the same illustrations. No stock/external images.
 Keyword grouping/clustering and SEO content come later (owner order,
 23 Dec 2026); domain not decided yet.
 

@@ -611,8 +611,52 @@
     footer.appendChild(btn);
   }
 
+
+  /* ---------- v6 redesign: progress ring + reveal animations ---------- */
+  function initDisplayRing() {
+    const display = document.querySelector("main .card .display");
+    if (!display || display.closest(".display-wrap")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "display-wrap";
+    display.parentNode.insertBefore(wrap, display);
+    wrap.appendChild(display);
+    const bar = document.getElementById("progressBar");
+    let lastWidth = null, idleTimer = null;
+    const sync = () => {
+      const w = bar ? parseFloat(bar.style.width) : NaN;
+      if (!Number.isNaN(w)) {
+        wrap.style.setProperty("--p", String(Math.max(0, Math.min(100, w))));
+        if (lastWidth !== null && w !== lastWidth) {
+          wrap.classList.add("running");
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(() => wrap.classList.remove("running"), 1600);
+        }
+        lastWidth = w;
+      }
+    };
+    sync();
+    if (bar && window.MutationObserver) {
+      new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ["style", "class"] });
+    }
+  }
+  function initReveal() {
+    const els = document.querySelectorAll("main .card, .feature, .how-steps li");
+    if (!els.length) return;
+    if (!window.IntersectionObserver ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0, rootMargin: "0px 0px 14% 0px" });
+    els.forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    /* Safety: never leave content hidden if IO misbehaves. */
+    setTimeout(() => els.forEach((el) => el.classList.add("in")), 2500);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initTheme(); initAccent(); initLargeText(); initShortcutHelp(); initPwa();
+    initDisplayRing(); initReveal();
   });
 
   window.TimerUI = {

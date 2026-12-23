@@ -1009,6 +1009,20 @@ async function layoutCheck(page, label) {
     await page.goto(`${BASE}/index.html`);
     check("v5 home tool cards",
       (await page.locator(".tool-card").count()) === 11);
+    check("v6 hero illustration + pills",
+      (await page.locator(".hero-svg").count()) === 1 &&
+      (await page.locator(".hero-pills li").count()) === 4);
+    check("v6 tool card icons + feature cards",
+      (await page.locator(".tool-ico").count()) === 11 &&
+      (await page.locator(".feature").count()) === 4 &&
+      (await page.locator(".how-steps li").count()) === 3);
+    check("v6 progress ring wrap + footer links",
+      (await page.locator(".display-wrap .display").count()) === 1 &&
+      (await page.locator(".footer-links a").count()) === 12);
+    await page.goto(`${BASE}/kitchen.html`);
+    check("v6 page hero band",
+      (await page.locator(".page-hero-icon").count()) === 1);
+    await page.goto(`${BASE}/index.html`);
     await layoutCheck(page, "mobile index v5");
     await ctx.close();
   }

@@ -18,28 +18,95 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-tool="index">
+<svg class="svg-sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="ic-logo" viewBox="0 0 48 48"><circle cx="24" cy="27" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 18v9l7 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 5h14M24 5v6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="ic-timer" viewBox="0 0 24 24"><path d="M9 2h6M12 2v4"/><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2"/></symbol>
+<symbol id="ic-kitchen" viewBox="0 0 24 24"><path d="M4 11h16l-1.5 8a2 2 0 0 1-2 1.6h-9A2 2 0 0 1 5.5 19L4 11Z"/><path d="M2.5 11h19M8 7c0-1.5 1.5-1.5 1.5-3M13 7c0-1.5 1.5-1.5 1.5-3"/></symbol>
+<symbol id="ic-study" viewBox="0 0 24 24"><path d="M12 5c-2-1.6-4.5-2-8-2v15c3.5 0 6 .4 8 2 2-1.6 4.5-2 8-2V3c-3.5 0-6 .4-8 2Z"/><path d="M12 5v15"/></symbol>
+<symbol id="ic-pomodoro" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M12 7c0-2 1-3.5 3-4M8.5 5.5C10 7 14 7 15.5 5.5c-.5 2-2 3-3.5 3s-3-1-3.5-3Z"/></symbol>
+<symbol id="ic-hiit" viewBox="0 0 24 24"><path d="M12 3c1 3-3 4.5-3 8a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C14.5 6 13.5 4 12 3Z"/><path d="M6.5 13.5A6 6 0 1 0 17.5 13"/></symbol>
+<symbol id="ic-routine" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.4"/><circle cx="4" cy="12" r="1.4"/><circle cx="4" cy="18" r="1.4"/></symbol>
+<symbol id="ic-stopwatch" viewBox="0 0 24 24"><path d="M9 2.5h6M12 2.5V6"/><circle cx="12" cy="14.5" r="7.5"/><path d="M12 10.5v4l2.8 1.8M18.5 5.5 20 7"/></symbol>
+<symbol id="ic-countdown" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m12 12.5 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3 1-2Z"/></symbol>
+<symbol id="ic-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 1.8M5 3.5 2.8 6M19 3.5 21.2 6M6.5 20 5 22M17.5 20 19 22"/></symbol>
+<symbol id="ic-metronome" viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13L9 3Z"/><path d="M12 18 16.5 7"/><circle cx="17" cy="6" r="1.6"/><path d="M8 21h8"/></symbol>
+<symbol id="ic-breathing" viewBox="0 0 24 24"><path d="M3 8h9a3 3 0 1 0-3-3M2 12.5h14a3 3 0 1 1-3 3M4 17h6a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
+<symbol id="ic-chess" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M9 11h6l1 6H8l1-6ZM6 21h12M7.5 17h9l.7 4H6.8l.7-4Z"/></symbol>
+<symbol id="ic-voice" viewBox="0 0 24 24"><path d="M4 10v4h3.5L13 18V6l-5.5 4H4Z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="ic-flash" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></symbol>
+<symbol id="ic-restore" viewBox="0 0 24 24"><path d="M4 5v6h6"/><path d="M4.5 11a8 8 0 1 1-1 6"/><path d="M12 8v4.5l3 2"/></symbol>
+<symbol id="ic-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="ic-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
+<symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h15M14 6l6 6-6 6"/></symbol>
+</defs></svg>
+
 <header class="site-header">
-  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg><use href="#ic-logo"/></svg></span><span class="brand-text">タイマー<small>ブラウザで使える時間ツール</small></span></a>
   <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
 </header>
 <nav class="tool-nav" aria-label="ツール">
-  <a href="index.html" aria-current="page">タイマー</a>
-  <a href="kitchen.html">キッチン</a>
-  <a href="study.html">勉強・試験</a>
-  <a href="pomodoro.html">ポモドーロ</a>
-  <a href="hiit.html">HIIT</a>
-  <a href="routine.html">ルーチン</a>
-  <a href="stopwatch.html">ストップウォッチ</a>
-  <a href="countdown.html">カウントダウン</a>
-  <a href="alarm.html">アラーム</a>
-  <a href="metronome.html">メトロノーム</a>
-  <a href="breathing.html">呼吸</a>
-  <a href="chess.html">対局時計</a>
+  <a href="index.html" aria-current="page"><svg class="nav-ico" aria-hidden="true"><use href="#ic-timer"/></svg><span>タイマー</span></a>
+  <a href="kitchen.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-kitchen"/></svg><span>キッチン</span></a>
+  <a href="study.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-study"/></svg><span>勉強・試験</span></a>
+  <a href="pomodoro.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-pomodoro"/></svg><span>ポモドーロ</span></a>
+  <a href="hiit.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-hiit"/></svg><span>HIIT</span></a>
+  <a href="routine.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-routine"/></svg><span>ルーチン</span></a>
+  <a href="stopwatch.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-stopwatch"/></svg><span>ストップウォッチ</span></a>
+  <a href="countdown.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-countdown"/></svg><span>カウントダウン</span></a>
+  <a href="alarm.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-alarm"/></svg><span>アラーム</span></a>
+  <a href="metronome.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-metronome"/></svg><span>メトロノーム</span></a>
+  <a href="breathing.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-breathing"/></svg><span>呼吸</span></a>
+  <a href="chess.html"><svg class="nav-ico" aria-hidden="true"><use href="#ic-chess"/></svg><span>対局時計</span></a>
 </nav>
 <main>
-  <h1>タイマー</h1>
-  <p class="lead">時間をセットしてスタート。別のタブを開いていても、終了時刻どおりにお知らせします。</p>
+  <section class="hero" aria-label="タイマー紹介">
+    <div class="hero-text">
+      <p class="hero-kicker"><svg aria-hidden="true"><use href="#ic-spark"/></svg>無料・登録不要・ブラウザだけ</p>
+      <h1>タイマー</h1>
+      <p class="lead">時間をセットしてスタート。別のタブを開いていても、終了時刻どおりにお知らせします。料理も勉強も運動も、時間のことはぜんぶここで。</p>
+      <ul class="hero-pills">
+        <li><svg aria-hidden="true"><use href="#ic-voice"/></svg>音声でお知らせ</li>
+        <li><svg aria-hidden="true"><use href="#ic-flash"/></svg>消音でも画面点滅</li>
+        <li><svg aria-hidden="true"><use href="#ic-restore"/></svg>再読み込みしても継続</li>
+        <li><svg aria-hidden="true"><use href="#ic-phone"/></svg>オフライン対応</li>
+      </ul>
+    </div>
+    <div class="hero-art" role="img" aria-label="光るタイマーと、キッチン・勉強・運動のアイコンのイラスト">
+      <svg viewBox="0 0 360 300" class="hero-svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="heroGlow" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#F4AE52" stop-opacity=".55"/>
+            <stop offset="60%" stop-color="#FA8112" stop-opacity=".18"/>
+            <stop offset="100%" stop-color="#FA8112" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="heroRing" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F6C87E"/><stop offset="55%" stop-color="#F4AE52"/><stop offset="100%" stop-color="#FA8112"/>
+          </linearGradient>
+          <linearGradient id="heroFace" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3A3A3A"/><stop offset="100%" stop-color="#1B1B1B"/>
+          </linearGradient>
+        </defs>
+        <circle cx="180" cy="150" r="145" fill="url(#heroGlow)"/>
+        <circle class="orbit-ring" cx="180" cy="150" r="128" fill="none" stroke="#F4AE52" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="3 9"/>
+        <circle class="orbit-ring orbit-rev" cx="180" cy="150" r="104" fill="none" stroke="#FAF3E1" stroke-opacity=".22" stroke-width="1.4" stroke-dasharray="2 8"/>
+        <g class="float-a"><circle cx="62" cy="66" r="27" class="orbit-chip chip-kitchen"/><use href="#ic-kitchen" x="46" y="50" width="32" height="32" class="orbit-ico"/></g>
+        <g class="float-b"><circle cx="300" cy="58" r="27" class="orbit-chip chip-study"/><use href="#ic-study" x="284" y="42" width="32" height="32" class="orbit-ico"/></g>
+        <g class="float-c"><circle cx="312" cy="228" r="27" class="orbit-chip chip-hiit"/><use href="#ic-hiit" x="296" y="212" width="32" height="32" class="orbit-ico"/></g>
+        <g class="float-b"><circle cx="50" cy="238" r="27" class="orbit-chip chip-breath"/><use href="#ic-breathing" x="34" y="222" width="32" height="32" class="orbit-ico"/></g>
+        <path d="M150 34h60" stroke="url(#heroRing)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M180 40v22" stroke="url(#heroRing)" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="180" cy="152" r="92" fill="url(#heroFace)" stroke="url(#heroRing)" stroke-width="9"/>
+        <circle cx="180" cy="152" r="76" fill="none" stroke="#FAF3E1" stroke-opacity=".14" stroke-width="2"/>
+        <g stroke="#FAF3E1" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"><path d="M180 88v10M180 206v10M116 152h10M234 152h10"/></g>
+        <path class="hero-hand" d="M180 152V104" stroke="#F4AE52" stroke-width="8" stroke-linecap="round"/>
+        <path d="M180 152l34 22" stroke="#FAF3E1" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="180" cy="152" r="9" fill="#FA8112"/><circle cx="180" cy="152" r="4" fill="#FAF3E1"/>
+        <g fill="#F6C87E"><circle class="twinkle" cx="96" cy="130" r="3.4"/><circle class="twinkle t2" cx="272" cy="140" r="2.8"/><circle class="twinkle t3" cx="238" cy="52" r="2.4"/><circle class="twinkle" cx="120" cy="256" r="2.6"/></g>
+      </svg>
+    </div>
+  </section>
+
 
   <section class="card" id="timerCard" aria-label="タイマー">
     <p class="phase-label" id="phaseLabel"></p>
@@ -108,21 +175,38 @@
   <section class="card" aria-label="ほかのツール">
     <h2 class="section-title" style="text-align:left;margin-top:0;font-size:1.05rem;color:var(--text)">ほかの時間ツール</h2>
     <div class="tool-grid">
-      <a class="tool-card" href="kitchen.html"><strong>キッチンタイマー</strong><small>料理ごとに複数同時に</small></a>
-      <a class="tool-card" href="study.html"><strong>勉強・試験タイマー</strong><small>消音・学習記録つき</small></a>
-      <a class="tool-card" href="pomodoro.html"><strong>ポモドーロ</strong><small>集中と休憩の繰り返し</small></a>
-      <a class="tool-card" href="hiit.html"><strong>HIITタイマー</strong><small>運動と休憩を自動切替</small></a>
-      <a class="tool-card" href="routine.html"><strong>ルーチン</strong><small>順番にタイマーを実行</small></a>
-      <a class="tool-card" href="stopwatch.html"><strong>ストップウォッチ</strong><small>ラップ・複数レーン</small></a>
-      <a class="tool-card" href="countdown.html"><strong>カウントダウン</strong><small>目標の日まで・QR共有</small></a>
-      <a class="tool-card" href="alarm.html"><strong>アラーム</strong><small>複数・曜日繰り返し</small></a>
-      <a class="tool-card" href="metronome.html"><strong>メトロノーム</strong><small>タップテンポ対応</small></a>
-      <a class="tool-card" href="breathing.html"><strong>呼吸タイマー</strong><small>円に合わせて深呼吸</small></a>
-      <a class="tool-card" href="chess.html"><strong>対局時計</strong><small>将棋・囲碁・チェス、秒読み</small></a>
+      <a class="tool-card" href="kitchen.html"><span class="tool-ico ico-kitchen" aria-hidden="true"><svg><use href="#ic-kitchen"/></svg></span><span class="tool-card-text"><strong>キッチンタイマー</strong><small>料理ごとに複数同時に</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="study.html"><span class="tool-ico ico-study" aria-hidden="true"><svg><use href="#ic-study"/></svg></span><span class="tool-card-text"><strong>勉強・試験タイマー</strong><small>消音・学習記録つき</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="pomodoro.html"><span class="tool-ico ico-pomodoro" aria-hidden="true"><svg><use href="#ic-pomodoro"/></svg></span><span class="tool-card-text"><strong>ポモドーロ</strong><small>集中と休憩の繰り返し</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="hiit.html"><span class="tool-ico ico-hiit" aria-hidden="true"><svg><use href="#ic-hiit"/></svg></span><span class="tool-card-text"><strong>HIITタイマー</strong><small>運動と休憩を自動切替</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="routine.html"><span class="tool-ico ico-routine" aria-hidden="true"><svg><use href="#ic-routine"/></svg></span><span class="tool-card-text"><strong>ルーチン</strong><small>順番にタイマーを実行</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="stopwatch.html"><span class="tool-ico ico-stopwatch" aria-hidden="true"><svg><use href="#ic-stopwatch"/></svg></span><span class="tool-card-text"><strong>ストップウォッチ</strong><small>ラップ・複数レーン</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="countdown.html"><span class="tool-ico ico-countdown" aria-hidden="true"><svg><use href="#ic-countdown"/></svg></span><span class="tool-card-text"><strong>カウントダウン</strong><small>目標の日まで・QR共有</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="alarm.html"><span class="tool-ico ico-alarm" aria-hidden="true"><svg><use href="#ic-alarm"/></svg></span><span class="tool-card-text"><strong>アラーム</strong><small>複数・曜日繰り返し</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="metronome.html"><span class="tool-ico ico-metronome" aria-hidden="true"><svg><use href="#ic-metronome"/></svg></span><span class="tool-card-text"><strong>メトロノーム</strong><small>タップテンポ対応</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="breathing.html"><span class="tool-ico ico-breathing" aria-hidden="true"><svg><use href="#ic-breathing"/></svg></span><span class="tool-card-text"><strong>呼吸タイマー</strong><small>円に合わせて深呼吸</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+      <a class="tool-card" href="chess.html"><span class="tool-ico ico-chess" aria-hidden="true"><svg><use href="#ic-chess"/></svg></span><span class="tool-card-text"><strong>対局時計</strong><small>将棋・囲碁・チェス、秒読み</small></span><svg class="tool-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
     </div>
   </section>
 
-  <section class="card help">
+  <section class="card feature-card" aria-label="特長">
+    <h2 class="section-title section-title-big">このタイマーの特長</h2>
+    <div class="feature-grid">
+      <div class="feature"><span class="feature-ico feat-voice" aria-hidden="true"><svg><use href="#ic-voice"/></svg></span><strong>音声でお知らせ</strong><p>料理名やステップ名を読み上げ。手が離せないときも安心です。</p></div>
+      <div class="feature"><span class="feature-ico feat-flash" aria-hidden="true"><svg><use href="#ic-flash"/></svg></span><strong>消音でも点滅</strong><p>図書館や試験会場でも、画面の点滅で終了が分かります。</p></div>
+      <div class="feature"><span class="feature-ico feat-restore" aria-hidden="true"><svg><use href="#ic-restore"/></svg></span><strong>再読み込みしても継続</strong><p>実行中のタイマーは保存され、続きから再開します。</p></div>
+      <div class="feature"><span class="feature-ico feat-phone" aria-hidden="true"><svg><use href="#ic-phone"/></svg></span><strong>オフライン対応</strong><p>ホーム画面に追加でき、ネットがなくても使えます。</p></div>
+    </div>
+  </section>
+  <section class="card how-card" aria-label="使い方の流れ">
+    <h2 class="section-title section-title-big">使い方は3ステップ</h2>
+    <ol class="how-steps">
+      <li><span class="how-num">1</span><div><strong>時間を選ぶ</strong><p>プリセットをワンタップ、または時間を入力します。</p></div></li>
+      <li><span class="how-num">2</span><div><strong>スタート</strong><p>別のタブを開いても、終了時刻どおりに進みます。</p></div></li>
+      <li><span class="how-num">3</span><div><strong>お知らせ</strong><p>音・音声・画面点滅・通知から選べます。</p></div></li>
+    </ol>
+  </section>
+<section class="card help">
     <h2>使い方</h2>
     <ul>
       <li>プリセットを押すと、その時間でそのまま開始します。</li>
@@ -133,7 +217,7 @@
     </ul>
   </section>
 </main>
-<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><span class="brand-mark" aria-hidden="true"><svg><use href="#ic-logo"/></svg></span><div><strong>タイマー</strong><small>ブラウザで使える時間ツール</small></div></div><nav class="footer-links" aria-label="全ツール"><a href="index.html">タイマー</a><a href="kitchen.html">キッチン</a><a href="study.html">勉強・試験</a><a href="pomodoro.html">ポモドーロ</a><a href="hiit.html">HIIT</a><a href="routine.html">ルーチン</a><a href="stopwatch.html">ストップウォッチ</a><a href="countdown.html">カウントダウン</a><a href="alarm.html">アラーム</a><a href="metronome.html">メトロノーム</a><a href="breathing.html">呼吸</a><a href="chess.html">対局時計</a></nav><p class="footer-note">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</p></div></footer>
 <script src="core.js"></script>
 <script src="common.js"></script>
 <script src="timer.js"></script>

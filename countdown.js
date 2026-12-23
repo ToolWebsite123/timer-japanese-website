@@ -1,0 +1,172 @@
+/* カウントダウンタイマー: countdown to a target date/time.
+   Remaining time is always target - now, so backgrounding cannot drift.
+   Shareable via ?to=<ISO>&label=<name>. */
+(function () {
+  "use strict";
+  const C = window.TimerCore;
+  const UI = window.TimerUI;
+  const $ = UI.$;
+
+  const display = $("#display"), sub = $("#subDisplay"), phaseEl = $("#phaseLabel");
+  const bar = $("#progressBar"), barWrap = $("#progressWrap");
+  const targetInput = $("#targetInput"), labelInput = $("#countdownLabel");
+  const startBtn = $("#startBtn"), cancelBtn = $("#cancelBtn"), stopBtn = $("#stopAlarmBtn");
+  const wakeToggle = $("#wakeLockToggle"), flashToggle = $("#flashToggle");
+  const sound = UI.mountSoundControls($("#soundSettings"));
+  const notify = UI.mountNotifyToggle($("#notifySettings"));
+  UI.persistCheck(flashToggle, "taimeru-flash", true);
+
+  let state = "idle"; // idle | running | finished
+  let targetTs = 0, setAtTs = 0;
+
+  const label = () => labelInput.value.trim();
+  function toLocalInputValue(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${C.pad(d.getMonth() + 1)}-${C.pad(d.getDate())}` +
+      `T${C.pad(d.getHours())}:${C.pad(d.getMinutes())}`;
+  }
+  function targetText(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ` +
+      `${C.pad(d.getHours())}:${C.pad(d.getMinutes())}`;
+  }
+  function partsText(p) {
+    return `${p.days}日 ${C.pad(p.h)}:${C.pad(p.m)}:${C.pad(p.s)}`;
+  }
+
+  function render() {
+    const now = Date.now();
+    if (state === "running") {
+      const p = C.countdownParts(targetTs, now);
+      if (p.totalMs <= 0) { finish(); return; }
+      display.textContent = partsText(p);
+      display.classList.remove("overtime");
+      phaseEl.textContent = label() ? `「${label()}」まで` : "目標まで";
+      sub.textContent = `目標：${targetText(targetTs)}`;
+      barWrap.hidden = false;
+      bar.style.width = `${C.progress01(targetTs - setAtTs, targetTs, now) * 100}%`;
+      UI.setTitle(`${label() ? label() + " " : ""}あと${partsText(p)}`);
+    } else if (state === "finished") {
+      const p = C.countdownParts(targetTs, now);
+      display.textContent = `+${partsText(p)}`;
+      display.classList.add("overtime");
+      phaseEl.textContent = label() ? `「${label()}」の日時になりました` : "目標の日時になりました";
+      sub.textContent = `目標：${targetText(targetTs)}`;
+      barWrap.hidden = false;
+      bar.style.width = "100%";
+    } else {
+      display.textContent = "--日 --:--:--";
+      display.classList.remove("overtime");
+      phaseEl.textContent = "日時を選んでください";
+      sub.textContent = "";
+      barWrap.hidden = true;
+    }
+    startBtn.hidden = state === "running";
+    startBtn.textContent = state === "finished" ? "もう一度セット" : "カウントダウン開始";
+    cancelBtn.hidden = state !== "running";
+    stopBtn.hidden = state !== "finished";
+    $("#countdownCard").classList.toggle("finished-card", state === "finished");
+  }
+
+  function start(ts) {
+    targetTs = ts != null ? ts : new Date(targetInput.value).getTime();
+    if (!Number.isFinite(targetTs)) {
+      UI.toast("日時を選んでください");
+      return;
+    }
+    UI.stopAlarm(); UI.stopFlashScreen();
+    setAtTs = Date.now();
+    if (targetTs <= setAtTs) {
+      state = "finished";
+      render();
+      UI.toast("その日時はすでに過ぎています");
+      return;
+    }
+    state = "running";
+    const q = new URLSearchParams({ to: new Date(targetTs).toISOString() });
+    if (label()) q.set("label", label());
+    history.replaceState(null, "", `?${q.toString()}`);
+    if (wakeToggle.checked) UI.requestWakeLock();
+    render();
+  }
+  function finish() {
+    if (state !== "running") return;
+    state = "finished";
+    const s = sound.get();
+    UI.startAlarm(s.sound, s.volume, s.repeat);
+    if (flashToggle.checked || s.sound === "none") UI.flashScreen();
+    if (notify.get()) UI.notify(label() || "カウントダウン", "目標の日時になりました");
+    UI.flashTitle("カウントダウン終了");
+    UI.releaseWakeLock();
+    render();
+  }
+  function cancel() {
+    UI.stopAlarm(); UI.stopFlashScreen();
+    state = "idle";
+    UI.resetTitle();
+    UI.releaseWakeLock();
+    render();
+  }
+
+  startBtn.addEventListener("click", () => {
+    if (state === "finished") { cancel(); return; }
+    start();
+  });
+  cancelBtn.addEventListener("click", cancel);
+  stopBtn.addEventListener("click", () => {
+    UI.stopAlarm(); UI.stopFlashScreen(); UI.resetTitle(); stopBtn.hidden = true;
+  });
+  UI.$$(".quick-target").forEach((btn) => btn.addEventListener("click", () => {
+    const now = new Date();
+    let ts;
+    if (btn.dataset.quick === "tomorrow") {
+      ts = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    } else if (btn.dataset.quick === "nextMonth") {
+      ts = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    } else {
+      ts = new Date(now.getFullYear() + 1, 0, 1).getTime();
+    }
+    targetInput.value = toLocalInputValue(ts);
+    start(ts);
+  }));
+  $("#shareBtn").addEventListener("click", async () => {
+    const ts = state === "idle"
+      ? new Date(targetInput.value).getTime() : targetTs;
+    if (!Number.isFinite(ts)) { UI.toast("先に日時を選んでください"); return; }
+    const q = new URLSearchParams({ to: new Date(ts).toISOString() });
+    if (label()) q.set("label", label());
+    const url = `${location.origin}${location.pathname}?${q.toString()}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      UI.toast("リンクをコピーしました");
+    } catch (e) { UI.toast(url); }
+  });
+  $("#fullscreenBtn").addEventListener("click", () => UI.toggleFullscreen($("#countdownCard")));
+  $("#bigBtn").addEventListener("click", (e) => UI.toggleBig($("#countdownCard"), e.currentTarget));
+  wakeToggle.addEventListener("change", () => {
+    if (wakeToggle.checked && state === "running") UI.requestWakeLock();
+    if (!wakeToggle.checked) UI.releaseWakeLock();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      render();
+      if (state === "running" && wakeToggle.checked) UI.requestWakeLock();
+    }
+  });
+  UI.onShortcut({ f: () => UI.toggleFullscreen($("#countdownCard")) });
+
+  /* default target: tomorrow 00:00; restore shared ?to= if present */
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  targetInput.value = toLocalInputValue(tomorrow.getTime());
+  const shared = C.parseTargetParam(location.search);
+  if (shared) {
+    targetInput.value = toLocalInputValue(shared.targetTs);
+    if (shared.label) labelInput.value = shared.label;
+    start(shared.targetTs);
+  } else {
+    render();
+  }
+  setInterval(render, 250);
+})();

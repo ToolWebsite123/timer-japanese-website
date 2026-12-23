@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ストップウォッチ</title>
+<meta name="description" content="ブラウザで使えるストップウォッチ。ラップ計測と複数レーンに対応。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="stopwatch.html" aria-current="page">ストップウォッチ</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html">アラーム</a>
+</nav>
+<main>
+  <h1>ストップウォッチ</h1>
+  <p class="lead">スタートして、ラップで区間の時間を記録できます。</p>
+
+  <section class="card" id="swCard" aria-label="ストップウォッチ">
+    <p class="phase-label" id="phaseLabel"></p>
+    <div class="display" id="display" role="timer" aria-label="経過時間">00:00<span class="cs">.00</span></div>
+    <p class="sub-display" id="subDisplay"></p>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="startPauseBtn">スタート</button>
+      <button type="button" class="btn" id="lapBtn" disabled>ラップ</button>
+      <button type="button" class="btn" id="resetBtn">リセット</button>
+    </div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="bigBtn">大画面表示</button>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+      <button type="button" class="btn btn-ghost" id="copyBtn" disabled>記録をコピー</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="ラップ記録">
+    <h2 class="section-title" style="text-align:left;margin-top:0">ラップ記録</h2>
+    <p class="empty-note" id="lapEmpty">まだ記録がありません。計測中に「ラップ」を押してください。</p>
+    <table class="laps" id="lapTable" hidden>
+      <thead><tr><th>ラップ</th><th>区間</th><th>合計</th></tr></thead>
+      <tbody id="lapBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-label="複数のストップウォッチ">
+    <h2 class="section-title" style="text-align:left;margin-top:0;font-size:1.05rem;color:var(--text)">複数レーン（最大6つ）</h2>
+    <p class="lead" style="margin-bottom:8px">名前を付けて、別々の計測を同時にできます。</p>
+    <div class="controls" style="justify-content:flex-start">
+      <button type="button" class="btn" id="addLaneBtn">レーンを追加</button>
+      <button type="button" class="btn" id="startAllBtn">すべて開始</button>
+      <button type="button" class="btn" id="stopAllBtn">すべて停止</button>
+      <button type="button" class="btn" id="resetAllBtn">すべてリセット</button>
+    </div>
+    <span class="setting-note" id="laneNote"></span>
+    <div class="multi-grid" id="laneGrid"></div>
+  </section>
+
+  <section class="card help">
+    <h2>使い方</h2>
+    <ul>
+      <li>区間が2つ以上あると、最速と最遅のラップに印が付きます。</li>
+      <li>別のタブを開いていても、開始時刻をもとに計算するのでずれません。</li>
+      <li>キーボード：<kbd>Space</kbd> 開始・一時停止、<kbd>L</kbd> ラップ、<kbd>R</kbd> リセット、<kbd>F</kbd> 全画面。</li>
+    </ul>
+  </section>
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="stopwatch.js"></script>
+</body>
+</html>

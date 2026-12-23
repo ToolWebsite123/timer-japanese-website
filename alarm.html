@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アラーム</title>
+<meta name="description" content="時刻を指定して鳴らすブラウザアラーム。">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0C0C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF3E1">
+<script>try{var t=localStorage.getItem("taimeru-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">タイマー<small>ブラウザで使える時間ツール</small></a>
+  <button type="button" class="btn btn-ghost" id="themeToggle">ライト</button>
+</header>
+<nav class="tool-nav" aria-label="ツール">
+  <a href="index.html">タイマー</a>
+  <a href="stopwatch.html">ストップウォッチ</a>
+  <a href="pomodoro.html">ポモドーロ</a>
+  <a href="routine.html">ルーチン</a>
+  <a href="countdown.html">カウントダウン</a>
+  <a href="alarm.html" aria-current="page">アラーム</a>
+</nav>
+<main>
+  <h1>アラーム</h1>
+  <p class="lead">鳴らしたい時刻をセットしてください。このページを開いたままにしておく必要があります。</p>
+
+  <section class="card" id="alarmCard" aria-label="アラーム">
+    <p class="phase-label" id="phaseLabel">現在時刻</p>
+    <div class="display" id="display" role="timer" aria-label="現在時刻">--:--</div>
+    <p class="sub-display" id="subDisplay"></p>
+    <div class="progress" id="progressWrap" hidden><div id="progressBar"></div></div>
+
+    <div class="settings" style="border-top:none;padding-top:0">
+      <label class="field">アラーム時刻
+        <input type="time" id="alarmTime" value="07:00">
+      </label>
+      <label class="field">ラベル（任意）
+        <input type="text" id="alarmLabel" maxlength="30" placeholder="例：起床">
+      </label>
+    </div>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="setBtn">アラームをセット</button>
+      <button type="button" class="btn" id="cancelBtn" hidden>取り消す</button>
+      <button type="button" class="btn btn-danger" id="stopAlarmBtn" hidden>音を止める</button>
+    </div>
+
+    <div class="snooze-box" id="snoozeBox" hidden>
+      <p class="section-title">スヌーズ（あとでまた鳴らす）</p>
+      <div class="presets">
+        <button type="button" class="chip snooze-preset" data-min="5">5分後</button>
+        <button type="button" class="chip snooze-preset" data-min="10">10分後</button>
+        <button type="button" class="chip snooze-preset" data-min="15">15分後</button>
+      </div>
+      <div class="settings" style="border-top:none;padding-top:4px">
+        <label class="field">分<input type="number" id="snoozeMin" min="0" max="999" value="7" inputmode="numeric"></label>
+        <label class="field">秒<input type="number" id="snoozeSec" min="0" max="999" value="0" inputmode="numeric"></label>
+        <button type="button" class="btn" id="snoozeBtn">この時間でスヌーズ</button>
+      </div>
+    </div>
+
+    <div class="settings" id="soundSettings"></div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="flashToggle" checked> 鳴る時に画面を点滅させる</label>
+      <span id="notifySettings"></span>
+    </div>
+    <div class="settings">
+      <label class="check"><input type="checkbox" id="wakeLockToggle"> 画面を消さない</label>
+      <button type="button" class="btn btn-ghost" id="bigBtn">大画面表示</button>
+      <button type="button" class="btn btn-ghost" id="fullscreenBtn">全画面</button>
+    </div>
+  </section>
+
+  <section class="card help">
+    <h2>使い方</h2>
+    <ul>
+      <li>今日のその時刻が過ぎている場合は、明日の同じ時刻にセットされます。</li>
+      <li>セットする前に「音をテスト」で音量を確認してください。音を出したくない場合はアラーム音を「なし」にすると、画面の点滅と通知でお知らせします。</li>
+      <li>アラームはこのページが開いている間だけ鳴ります。ブラウザやタブを完全に閉じると鳴りません。</li>
+      <li>キーボード：<kbd>F</kbd> 全画面。</li>
+    </ul>
+  </section>
+</main>
+<footer class="site-footer">ブラウザだけで動作します。入力した内容はこの端末にのみ保存されます。</footer>
+<script src="core.js"></script>
+<script src="common.js"></script>
+<script src="alarm.js"></script>
+</body>
+</html>
